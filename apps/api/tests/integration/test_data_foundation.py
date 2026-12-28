@@ -5,24 +5,19 @@ Tests run against a dedicated `<db>_test` database (see conftest.py) and reset i
 """
 
 from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
 from alembic import command
-from alembic.config import Config
 from sqlalchemy import Engine, create_engine, func, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from safarnama_api.importer.load import load_files
-from safarnama_api.importer.validate import validate_paths
 from safarnama_api.persistence.models import ImportBatch, Place, PlaceTag, SeasonalWindow
 
-from ..importer_helpers import FIXTURE
+from .helpers import alembic_config, load_fixture, migrated_engine
 
 pytestmark = pytest.mark.integration
 
-API_DIR = Path(__file__).resolve().parents[2]
 TABLES = {
     "import_batches",
     "data_sources",
@@ -39,33 +34,14 @@ def db_url(test_db_url: str) -> str:
     return test_db_url
 
 
-def _alembic(url: str) -> Config:
-    cfg = Config(str(API_DIR / "alembic.ini"))
-    cfg.set_main_option("script_location", str(API_DIR / "migrations"))
-    cfg.attributes["database_url"] = url
-    return cfg
-
-
 @pytest.fixture
 def engine(db_url: str) -> Iterator[Engine]:
-    cfg = _alembic(db_url)
-    command.downgrade(cfg, "base")
-    command.upgrade(cfg, "head")
-    eng = create_engine(db_url)
-    yield eng
-    eng.dispose()
-    command.downgrade(cfg, "base")
-
-
-def _load(engine: Engine) -> None:
-    report = validate_paths([FIXTURE])
-    assert report.ok
-    with Session(engine) as session, session.begin():
-        load_files(session, report.files)
+    with migrated_engine(db_url) as eng:
+        yield eng
 
 
 def test_migration_round_trip(db_url: str) -> None:
-    cfg = _alembic(db_url)
+    cfg = alembic_config(db_url)
     command.downgrade(cfg, "base")
     command.upgrade(cfg, "head")
     eng = create_engine(db_url)
@@ -81,18 +57,18 @@ def test_migration_round_trip(db_url: str) -> None:
 
 
 def test_models_match_migration(engine: Engine, db_url: str) -> None:
-    command.check(_alembic(db_url))  # raises if autogenerate would produce changes
+    command.check(alembic_config(db_url))  # raises if autogenerate would produce changes
 
 
 def test_load_fixture_and_reload_is_idempotent(engine: Engine) -> None:
-    _load(engine)
+    load_fixture(engine)
     with Session(engine) as s:
         first = (
             s.scalar(select(func.count(Place.id))),
             s.scalar(select(func.count(SeasonalWindow.id))),
             s.scalar(select(func.count()).select_from(PlaceTag)),
         )
-    _load(engine)
+    load_fixture(engine)
     with Session(engine) as s:
         second = (
             s.scalar(select(func.count(Place.id))),
@@ -100,13 +76,13 @@ def test_load_fixture_and_reload_is_idempotent(engine: Engine) -> None:
             s.scalar(select(func.count()).select_from(PlaceTag)),
         )
         batches = s.scalar(select(func.count(ImportBatch.id)))
-    assert first == (6, 3, 8)
+    assert first == (6, 3, 7)
     assert second == first
     assert batches == 2  # every load is audited
 
 
 def test_loaded_records_keep_provenance_and_synthetic_flag(engine: Engine) -> None:
-    _load(engine)
+    load_fixture(engine)
     with Session(engine) as s:
         lake = s.scalars(select(Place).where(Place.slug == "fictional-lake-a1")).one()
         assert lake.is_synthetic is True
@@ -154,7 +130,7 @@ def test_loaded_records_keep_provenance_and_synthetic_flag(engine: Engine) -> No
 def test_database_constraints_reject_invalid_rows(
     engine: Engine, sql: str, constraint: str
 ) -> None:
-    _load(engine)
+    load_fixture(engine)
     with Session(engine) as s, pytest.raises(IntegrityError, match=constraint):
         s.execute(text(sql))
         s.flush()

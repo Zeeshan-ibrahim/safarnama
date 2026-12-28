@@ -179,7 +179,9 @@ def _load_windows(session: Session, data: ImportFile, counts: Counter[str]) -> N
     slugs = [p.slug for p in data.places]
     if not slugs:
         return
-    ids = dict(session.execute(select(Place.slug, Place.id).where(Place.slug.in_(slugs))).tuples())
+    # Not dict(result): a Result has .keys(), so dict() would treat it as a mapping.
+    rows = session.execute(select(Place.slug, Place.id).where(Place.slug.in_(slugs))).all()
+    ids = {slug: place_id for slug, place_id in rows}
     # Windows are owned by the place's file: replace them wholesale on each load.
     session.execute(delete(SeasonalWindow).where(SeasonalWindow.place_id.in_(ids.values())))
     for w in data.seasonal_windows:

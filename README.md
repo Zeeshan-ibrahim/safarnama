@@ -2,7 +2,7 @@
 
 A trip planner for domestic travel in Pakistan, built planning-first. Product and architecture documents are in [`docs/`](docs/). Project rules are in [`CLAUDE.md`](CLAUDE.md).
 
-**Status:** Milestone 1 (project foundation). The app has no travel data or features yet.
+**Status:** Milestone 3 (discovery API). The API serves a small set of unverified places. The web app is still a placeholder.
 
 ## Layout
 
@@ -11,7 +11,7 @@ A trip planner for domestic travel in Pakistan, built planning-first. Product an
 | `apps/web` | Next.js + TypeScript + Tailwind frontend (pnpm) |
 | `apps/api` | FastAPI backend, Python 3.13 (uv) |
 | `compose.yaml` | Local PostgreSQL + PostGIS for development only |
-| `.github/workflows/ci.yml` | Lint, type-check, test and build on every PR |
+| `.github/workflows/ci.yml` | Lint, type-check, test and build. Started by hand from the Actions tab |
 
 ## Prerequisites
 
@@ -41,6 +41,21 @@ make db-up               # start local PostGIS on 127.0.0.1:5433
 | `make db-reset` | **Destructive:** delete the local database volume |
 
 `make help` lists all commands.
+
+## Discovery endpoints
+
+These read from the local database, so load it first with `make db-up db-migrate data-load`.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /regions` | Regions with coverage status and destination count |
+| `GET /tags` | Interest tags in use (none on real data until the tag list is agreed) |
+| `GET /destinations` | Destinations filtered by `q`, `region`, `tag` (repeatable, matches any) and `month`, with `limit` and `offset` |
+| `GET /destinations/{slug}` | One destination with its attractions, sources and freshness |
+
+- `month` leaves out destinations stated to be out of season. Destinations with no season data are kept and marked `not_stated`.
+- `null` means no source states the value.
+- Fictional fixture records are hidden. To see them, run `SAFARNAMA_INCLUDE_SYNTHETIC_DATA=true make dev-api`.
 
 ## Health endpoints
 

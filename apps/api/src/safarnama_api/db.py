@@ -1,12 +1,11 @@
-"""Minimal database readiness probe.
-
-The ORM (SQLAlchemy) and migrations (Alembic) arrive in Milestone 2; this module only
-checks that the configured database is reachable and has PostGIS enabled.
-"""
+"""Database sessions for requests, and the readiness probe."""
 
 from dataclasses import dataclass
 
 import psycopg
+from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
 
 from safarnama_api.config import Settings
 
@@ -16,6 +15,33 @@ class DatabaseStatus:
     ok: bool
     postgis_version: str | None = None
     error: str | None = None
+
+
+class DatabaseNotConfiguredError(Exception):
+    """No database URL is set."""
+
+
+class Database:
+    """Owns the connection pool. Connects on first use, so the app starts without one."""
+
+    def __init__(self, settings: Settings) -> None:
+        self._engine = None
+        if settings.database_url is not None:
+            url = make_url(settings.database_url.get_secret_value())
+            self._engine = create_engine(
+                url.set(drivername="postgresql+psycopg"),
+                pool_pre_ping=True,
+                connect_args={"connect_timeout": settings.database_connect_timeout_seconds},
+            )
+
+    def session(self) -> Session:
+        if self._engine is None:
+            raise DatabaseNotConfiguredError
+        return Session(self._engine)
+
+    def dispose(self) -> None:
+        if self._engine is not None:
+            self._engine.dispose()
 
 
 def check_database(settings: Settings) -> DatabaseStatus:
