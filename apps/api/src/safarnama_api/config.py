@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     # Kept as SecretStr so the password never appears in logs or reprs.
     database_url: SecretStr | None = None
     database_connect_timeout_seconds: int = Field(default=3, ge=1, le=30)
+    # Fictional fixture records are hidden from the API unless this is switched on.
+    include_synthetic_data: bool = False
     # Comma-separated in the environment, e.g. "http://localhost:3000,http://127.0.0.1:3000".
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 

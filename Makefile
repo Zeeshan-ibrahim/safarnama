@@ -36,7 +36,7 @@ data-load: ## Validate, then load import files into the local database
 	cd $(API) && uv run safarnama-data load --database-url $(LOCAL_DATABASE_URL) $(DATA_FILES)
 
 dev-api: ## Run the API with reload on http://127.0.0.1:8000
-	cd $(API) && uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000
+	cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000
 
 dev-web: ## Run the web app on http://localhost:3000
 	pnpm dev

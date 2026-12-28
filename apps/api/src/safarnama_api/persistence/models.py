@@ -215,7 +215,16 @@ class Place(Base):
     updated_at: Mapped[datetime] = _updated_at()
 
     region: Mapped[Region] = relationship()
-    parent: Mapped["Place | None"] = relationship(remote_side=[id])
+    parent: Mapped["Place | None"] = relationship(remote_side=[id], back_populates="attractions")
+    # passive_deletes: leave a destination's attractions to the RESTRICT foreign key.
+    attractions: Mapped[list["Place"]] = relationship(
+        back_populates="parent", passive_deletes="all"
+    )
+    source: Mapped[DataSource] = relationship(foreign_keys=[source_id])
+    location_source: Mapped[DataSource | None] = relationship(foreign_keys=[location_source_id])
+    visit_duration_source: Mapped[DataSource | None] = relationship(
+        foreign_keys=[visit_duration_source_id]
+    )
     tags: Mapped[list[Tag]] = relationship(secondary="place_tags")
     seasonal_windows: Mapped[list["SeasonalWindow"]] = relationship(
         back_populates="place", cascade="all, delete-orphan"
@@ -250,3 +259,4 @@ class SeasonalWindow(Base):
     updated_at: Mapped[datetime] = _updated_at()
 
     place: Mapped[Place] = relationship(back_populates="seasonal_windows")
+    source: Mapped[DataSource] = relationship()

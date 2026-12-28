@@ -2,6 +2,16 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Milestone 3, discovery API: 28 December 2026
+- **Status:** milestone start approved by the product owner. The choices below are proposed, awaiting owner review.
+- **Decision:**
+  - Read-only endpoints: `/regions`, `/tags`, `/destinations`, `/destinations/{slug}`. Destinations are addressed by slug.
+  - The month filter leaves out only destinations stated to be out of season. Places with no season data stay in the results, marked `not_stated` and sorted last.
+  - A destination matches a filter if it or any of its attractions does. Each result lists which place matched.
+  - Synthetic records are hidden unless `SAFARNAMA_INCLUDE_SYNTHETIC_DATA=true`.
+  - Unsupported regions are returned with their coverage status, not hidden.
+- **Consequences:** the duration filter in the backlog is not included, because no real place has a sourced visit duration.
+
 ## Initial real-data collection: 24 November 2026
 - **Status:** accepted. **Owner:** product owner.
 - **Context:** the owner asked for real place data without any hallucinated facts.
