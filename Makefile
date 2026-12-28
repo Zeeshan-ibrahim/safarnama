@@ -3,7 +3,9 @@
 API := apps/api
 LOCAL_DATABASE_URL ?= postgresql://safarnama:safarnama_dev@127.0.0.1:5433/safarnama
 
-.PHONY: help setup db-up db-down db-reset dev-api dev-web lint format typecheck test test-integration check
+DATA_FILES ?= ../../data/fixtures/synthetic/*.yaml ../../data/curated/staging/*.yaml
+
+.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load dev-api dev-web lint format typecheck test test-integration check
 
 help: ## List available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-18s %s\n", $$1, $$2}'
@@ -20,6 +22,18 @@ db-down: ## Stop local PostGIS (keeps data)
 
 db-reset: ## DESTRUCTIVE: delete the local PostGIS container and its data volume
 	docker compose down -v
+
+db-migrate: ## Apply Alembic migrations to the local database
+	cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run alembic upgrade head
+
+data-validate: ## Validate import files and print the data-quality report
+	cd $(API) && uv run safarnama-data validate $(DATA_FILES)
+
+data-verify: ## Re-check real places' names/coordinates against Wikidata (network)
+	cd $(API) && uv run safarnama-data verify-wikidata ../../data/curated/staging/*.yaml
+
+data-load: ## Validate, then load import files into the local database
+	cd $(API) && uv run safarnama-data load --database-url $(LOCAL_DATABASE_URL) $(DATA_FILES)
 
 dev-api: ## Run the API with reload on http://127.0.0.1:8000
 	cd $(API) && uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000

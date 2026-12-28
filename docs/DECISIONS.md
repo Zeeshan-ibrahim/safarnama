@@ -2,6 +2,22 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Initial real-data collection: 24 November 2026
+- **Status:** accepted. **Owner:** product owner.
+- **Context:** the owner asked for real place data without any hallucinated facts.
+- **Decision:**
+  - Collect cited data from open and official sources (Wikidata, CC0) one page at a time, not with a bulk scraper. Content from competitors and tour operators is not used.
+  - Collect a small sample (12–15 places) from each candidate cluster (Hunza–Gilgit, Skardu–Shigar–Khaplu, Naran–Kaghan). No cluster has been chosen.
+  - All real data is `unverified` with confidence `unknown`. Every region's `coverage_status` is `unsupported`.
+  - The data may be loaded into the local development database.
+  - `safarnama-data verify-wikidata` re-checks every name, alias, country and coordinate against Wikidata.
+- **Consequences:**
+  - Seasonal windows and visit durations stay empty until an official source states them. This first pass found none, only news reports of a single year's road reopening.
+  - Interest tags stay empty until the taxonomy is agreed.
+
+## Data model: 24 November 2026
+- **Status:** proposed in [ADR 0001](adr/0001-place-data-model.md), awaiting owner review. Destinations and attractions share one `places` table.
+
 ## Delivery approach and first slice: 24 November 2026
 - **Status:** accepted. **Owner:** product owner.
 - **Context:** the roadmap (doc 07) asks for interviews, competitor research, a pilot dataset and prototype validation before committing to the full MVP.

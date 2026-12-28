@@ -1,0 +1,405 @@
+format_version: 1
+batch:
+  name: skardu-shigar-khaplu-initial-research
+  is_synthetic: false
+  collected_at: 2026-11-24
+  notes: "Collected from Wikidata entity data (labels, aliases, P31 instance-of, P625 coordinates). No official page fetched stated explicit months, so no seasonal windows are included. Not locally verified. Region and parent groupings are planning choices, not facts."
+
+sources:
+  - key: wd-Q976955
+    name: "Wikidata: Skardu (Q976955)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q976955
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q7496305
+    name: "Wikidata: Shigar (Q7496305)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q7496305
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q1740561
+    name: "Wikidata: Khaplu (Q1740561)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q1740561
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q2497476
+    name: "Wikidata: Lower Kachura Lake (Q2497476)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q2497476
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q4929523
+    name: "Wikidata: Upper Kachura Lake (Q4929523)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q4929523
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q796570
+    name: "Wikidata: Satpara Lake (Q796570)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q796570
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q2641970
+    name: "Wikidata: Deosai National Park (Q2641970)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q2641970
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q19891208
+    name: "Wikidata: Katpana Desert (Q19891208)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q19891208
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q22053014
+    name: "Wikidata: Manthal Buddha Rock (Q22053014)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q22053014
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q1438714
+    name: "Wikidata: Skardu Fort (Q1438714)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q1438714
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q14762111
+    name: "Wikidata: Shigar Fort (Q14762111)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q14762111
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q14762423
+    name: "Wikidata: Amburiq Mosque (Q14762423)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q14762423
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q140043537
+    name: "Wikidata: Sarfaranga Desert (Q140043537)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q140043537
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q14655881
+    name: "Wikidata: Khaplu Palace (Q14655881)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q14655881
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q13424935
+    name: "Wikidata: Chaqchan Mosque (Q13424935)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q13424935
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+
+regions:
+  - slug: skardu-shigar-khaplu
+    name: Skardu–Shigar–Khaplu
+    coverage_status: unsupported
+
+places:
+  - slug: skardu
+    kind: destination
+    parent: null
+    region: skardu-shigar-khaplu
+    canonical_name: "Skardu"
+    aliases: ["Iskardu", "Askardo", "Eskerdou"]
+    category: "city"
+    wikidata_id: Q976955
+    location:
+      lat: 35.3
+      lon: 75.61667
+      source: wd-Q976955
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q976955
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: shigar
+    kind: destination
+    parent: null
+    region: skardu-shigar-khaplu
+    canonical_name: "Shigar"
+    aliases: ["Cheker"]
+    category: "town"
+    wikidata_id: Q7496305
+    location:
+      lat: 35.42361
+      lon: 75.73889
+      source: wd-Q7496305
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q7496305
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: khaplu
+    kind: destination
+    parent: null
+    region: skardu-shigar-khaplu
+    canonical_name: "Khaplu"
+    aliases: ["Khapalu"]
+    category: "town"
+    wikidata_id: Q1740561
+    location:
+      lat: 35.16361
+      lon: 76.34472
+      source: wd-Q1740561
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q1740561
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: lower-kachura-lake
+    kind: attraction
+    parent: skardu
+    region: skardu-shigar-khaplu
+    canonical_name: "Lower Kachura Lake"
+    aliases: ["Shangrila Lake", "Kachura Lake (Lower)"]
+    category: "lake"
+    wikidata_id: Q2497476
+    location:
+      lat: 35.42667
+      lon: 75.455
+      source: wd-Q2497476
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q2497476
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: upper-kachura-lake
+    kind: attraction
+    parent: skardu
+    region: skardu-shigar-khaplu
+    canonical_name: "Upper Kachura Lake"
+    aliases: ["Kachura Lake (Upper)"]
+    category: "lake"
+    wikidata_id: Q4929523
+    location:
+      lat: 35.44639
+      lon: 75.44583
+      source: wd-Q4929523
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q4929523
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: satpara-lake
+    kind: attraction
+    parent: skardu
+    region: skardu-shigar-khaplu
+    canonical_name: "Satpara Lake"
+    aliases: ["Sadpara Lake", "Satpara Reservoir", "Sadpara Reservoir", "Satpura Tsho"]
+    category: "natural lake"
+    wikidata_id: Q796570
+    location:
+      lat: 35.22952
+      lon: 75.6304
+      source: wd-Q796570
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q796570
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: deosai-national-park
+    kind: attraction
+    parent: skardu
+    region: skardu-shigar-khaplu
+    canonical_name: "Deosai National Park"
+    aliases: []
+    category: "national park"
+    wikidata_id: Q2641970
+    location:
+      lat: 35.01893
+      lon: 75.41439
+      source: wd-Q2641970
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q2641970
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: katpana-desert
+    kind: attraction
+    parent: skardu
+    region: skardu-shigar-khaplu
+    canonical_name: "Katpana Desert"
+    aliases: ["Cold Desert, Skardu", "Biama Nakpo"]
+    category: "desert"
+    wikidata_id: Q19891208
+    location:
+      lat: 35.31052
+      lon: 75.59075
+      source: wd-Q19891208
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q19891208
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: manthal-buddha-rock
+    kind: attraction
+    parent: skardu
+    region: skardu-shigar-khaplu
+    canonical_name: "Manthal Buddha Rock"
+    aliases: ["Manthal Rock", "Buddha Rock Skardu"]
+    category: "rock"
+    wikidata_id: Q22053014
+    location:
+      lat: 35.268
+      lon: 75.6336
+      source: wd-Q22053014
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q22053014
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: skardu-fort
+    kind: attraction
+    parent: skardu
+    region: skardu-shigar-khaplu
+    canonical_name: "Skardu Fort"
+    aliases: ["Karpachu Fort", "Kharphocho Fort"]
+    category: "fort"
+    wikidata_id: Q1438714
+    location:
+      lat: 35.3039
+      lon: 75.6389
+      source: wd-Q1438714
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q1438714
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: shigar-fort
+    kind: attraction
+    parent: shigar
+    region: skardu-shigar-khaplu
+    canonical_name: "Shigar Fort"
+    aliases: ["Serena Shigar (hotel)", "Fong-Khar", "Shigar Fort Residence"]
+    category: "fort"
+    wikidata_id: Q14762111
+    location:
+      lat: 35.42276
+      lon: 75.74252
+      source: wd-Q14762111
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q14762111
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: amburiq-mosque
+    kind: attraction
+    parent: shigar
+    region: skardu-shigar-khaplu
+    canonical_name: "Amburiq Mosque"
+    aliases: ["Amburik Mosque", "Amburiq Masjid"]
+    category: "mosque"
+    wikidata_id: Q14762423
+    location:
+      lat: 35.4135
+      lon: 75.7382
+      source: wd-Q14762423
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q14762423
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: sarfaranga-desert
+    kind: attraction
+    parent: shigar
+    region: skardu-shigar-khaplu
+    canonical_name: "Sarfaranga Desert"
+    aliases: ["Safaranga", "Sarfranga"]
+    category: "desert"
+    wikidata_id: Q140043537
+    location:
+      lat: 35.35
+      lon: 75.68333
+      source: wd-Q140043537
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q140043537
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: khaplu-palace
+    kind: attraction
+    parent: khaplu
+    region: skardu-shigar-khaplu
+    canonical_name: "Khaplu Palace"
+    aliases: ["Khaplu Fort", "Yabgo Khar"]
+    category: "palace"
+    wikidata_id: Q14655881
+    location:
+      lat: 35.15186
+      lon: 76.33528
+      source: wd-Q14655881
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q14655881
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+  - slug: chaqchan-mosque
+    kind: attraction
+    parent: khaplu
+    region: skardu-shigar-khaplu
+    canonical_name: "Chaqchan Mosque"
+    aliases: ["Chaq Chan mosque", "Chaq Chang mosque", "Chak Chang mosque", "Chak Chan mosque", "Chakchan Mosque"]
+    category: "mosque"
+    wikidata_id: Q13424935
+    location:
+      lat: 35.15606
+      lon: 76.33058
+      source: wd-Q13424935
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q13424935
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified

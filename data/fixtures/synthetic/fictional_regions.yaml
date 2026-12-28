@@ -1,0 +1,134 @@
+# FICTIONAL DATA for automated tests and local development.
+# No place here exists. Coordinates sit near 0°N 0°E (Gulf of Guinea) so they cannot
+# be mistaken for real Pakistani locations. Every record is marked synthetic.
+format_version: 1
+batch:
+  name: fictional-regions-v1
+  is_synthetic: true
+  collected_at: 2026-11-24
+  notes: Fictional fixture data. Not a travel recommendation.
+
+sources:
+  - key: synthetic-fixture
+    name: Synthetic fixture (fictional)
+    source_type: synthetic
+    url: null
+    license: null
+    accessed_at: 2026-11-24
+
+regions:
+  - slug: fictional-region-alpha
+    name: Fictional Region Alpha
+    coverage_status: supported
+  - slug: fictional-region-beta
+    name: Fictional Region Beta
+    coverage_status: unsupported
+
+tags:
+  - slug: lakes
+    label: Lakes
+  - slug: hiking
+    label: Hiking
+  - slug: culture
+    label: Culture
+  - slug: photography
+    label: Photography
+
+places:
+  - slug: fictional-town-a
+    kind: destination
+    region: fictional-region-alpha
+    canonical_name: Fictional Town A
+    aliases: [Town A]
+    category: town
+    location: { lat: 0.1, lon: 0.1, source: synthetic-fixture }
+    tags: [culture]
+    provenance: &prov_dest
+      source: synthetic-fixture
+      data_type: destination_profile
+      verified_at: 2026-10-01T00:00:00Z
+      confidence: medium
+      verification_status: verified
+
+  - slug: fictional-lake-a1
+    kind: attraction
+    parent: fictional-town-a
+    region: fictional-region-alpha
+    canonical_name: Fictional Lake A1
+    category: lake
+    location: { lat: 0.12, lon: 0.11, source: synthetic-fixture }
+    visit_duration: { min_minutes: 60, max_minutes: 120, source: synthetic-fixture }
+    tags: [lakes, photography]
+    provenance: &prov_attr
+      source: synthetic-fixture
+      data_type: attraction_profile
+      verified_at: 2026-10-01T00:00:00Z
+      confidence: medium
+      verification_status: verified
+
+  - slug: fictional-fort-a2
+    kind: attraction
+    parent: fictional-town-a
+    region: fictional-region-alpha
+    canonical_name: Fictional Fort A2
+    category: fort
+    location: { lat: 0.09, lon: 0.13, source: synthetic-fixture }
+    visit_duration: { min_minutes: 45, max_minutes: 90, source: synthetic-fixture }
+    tags: [culture]
+    provenance:
+      source: synthetic-fixture
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: fictional-pass-a3
+    kind: attraction
+    parent: fictional-town-a
+    region: fictional-region-alpha
+    canonical_name: Fictional Pass A3
+    category: mountain pass
+    location: null # deliberately missing, to exercise the "no coordinates" path
+    tags: [hiking, photography]
+    provenance: *prov_attr
+
+  - slug: fictional-town-b
+    kind: destination
+    region: fictional-region-beta
+    canonical_name: Fictional Town B
+    category: town
+    location: { lat: -0.2, lon: 0.3, source: synthetic-fixture }
+    tags: []
+    provenance: *prov_dest
+
+  - slug: fictional-meadow-b1
+    kind: attraction
+    parent: fictional-town-b
+    region: fictional-region-beta
+    canonical_name: Fictional Meadow B1
+    category: meadow
+    location: { lat: -0.21, lon: 0.32, source: synthetic-fixture }
+    tags: [hiking]
+    provenance: *prov_attr
+
+seasonal_windows:
+  - place: fictional-lake-a1
+    start_month: 5
+    end_month: 10
+    access_note: Fictional summer access window.
+    provenance: &prov_season
+      source: synthetic-fixture
+      data_type: seasonal_access
+      verified_at: 2026-10-01T00:00:00Z
+      confidence: medium
+      verification_status: verified
+  - place: fictional-fort-a2
+    start_month: 11 # wraps the year: November through March
+    end_month: 3
+    access_note: Fictional winter window that wraps the year.
+    provenance: *prov_season
+  - place: fictional-pass-a3
+    start_month: 6
+    end_month: 9
+    access_note: Fictional high-pass window.
+    provenance: *prov_season

@@ -1,0 +1,23 @@
+# Freshness policies per data type.
+#
+# INTENTIONALLY UNSET. The owner has not yet agreed verification rules
+# (docs/OPEN_QUESTIONS.md #6). While a policy is null, records of that type are
+# reported as "not assessed". They are never shown as fresh or verified.
+#
+# When rules are agreed, set both values (in days since verified_at):
+#   review_after_days: flag the record as due for review
+#   stale_after_days:  treat the record as stale
+version: 1
+policies:
+  destination_profile:
+    review_after_days: null
+    stale_after_days: null
+  attraction_profile:
+    review_after_days: null
+    stale_after_days: null
+  seasonal_access:
+    review_after_days: null
+    stale_after_days: null
+  visit_duration:
+    review_after_days: null
+    stale_after_days: null

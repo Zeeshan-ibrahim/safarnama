@@ -4,11 +4,18 @@ version = "0.1.0"
 description = "Safarnama travel planning API"
 requires-python = ">=3.13,<3.14"
 dependencies = [
+    "alembic==1.20.1",
     "fastapi==0.165.0",
+    "geoalchemy2==0.21.0",
     "psycopg[binary]==3.3.9",
     "pydantic-settings==2.16.3",
+    "pyyaml==6.0.4",
+    "sqlalchemy==2.1.9",
     "uvicorn[standard]==0.54.0",
 ]
+
+[project.scripts]
+safarnama-data = "safarnama_api.importer.cli:main"
 
 [dependency-groups]
 dev = [
@@ -16,6 +23,7 @@ dev = [
     "mypy==2.4.1",
     "pytest==9.2.0",
     "ruff==0.17.6",
+    "types-pyyaml==6.0.12.20261122",
 ]
 
 [build-system]
@@ -31,6 +39,7 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "N", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101"]
+"migrations/**" = ["E501"]
 
 [tool.mypy]
 python_version = "3.13"

@@ -1,0 +1,337 @@
+# Real-world place data for the Naran–Kaghan candidate cluster, collected from Wikidata.
+# UNVERIFIED. Not a recommendation. Names, aliases, categories and coordinates copied from
+# each Wikidata entity (accessed 2026-11-24). Region and parent groupings are our own planning choice.
+format_version: 1
+batch:
+  name: naran-kaghan-initial-research
+  is_synthetic: false
+  collected_at: 2026-11-24
+  notes: "Collected from Wikidata entity data only; no official seasonal source was used. Not locally verified."
+
+sources:
+  - key: wd-Q95051993
+    name: "Wikidata: Naran (Q95051993)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q95051993
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q6346542
+    name: "Wikidata: Kaghan (Q6346542)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q6346542
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q3428696
+    name: "Wikidata: Balakot (Q3428696)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q3428696
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q3694718
+    name: "Wikidata: Shogran (Q3694718)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q3694718
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q523461
+    name: "Wikidata: Lake Saiful Muluk (Q523461)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q523461
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q3246863
+    name: "Wikidata: Ansoo Lake (Q3246863)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q3246863
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q6702961
+    name: "Wikidata: Lulusar Lake (Q6702961)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q6702961
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q5311766
+    name: "Wikidata: Dudipatsar (Q5311766)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q5311766
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q3695333
+    name: "Wikidata: Lulusar-Dudipatsar National Park (Q3695333)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q3695333
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q797792
+    name: "Wikidata: Babusar Pass (Q797792)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q797792
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q7375499
+    name: "Wikidata: Siri Lake (Q7375499)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q7375499
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q7346786
+    name: "Wikidata: Payee Lake (Q7346786)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q7346786
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+
+regions:
+  - slug: naran-kaghan
+    name: Naran–Kaghan
+    coverage_status: unsupported
+
+places:
+  - slug: naran
+    kind: destination
+    parent: null
+    region: naran-kaghan
+    canonical_name: "Naran"
+    aliases: ["Naran (town)", "Naran, Kaghan Valley"]
+    category: "town"
+    wikidata_id: Q95051993
+    location:
+      lat: 34.90778
+      lon: 73.64917
+      source: wd-Q95051993
+    tags: []
+    provenance:
+      source: wd-Q95051993
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: kaghan
+    kind: destination
+    parent: null
+    region: naran-kaghan
+    canonical_name: "Kaghan"
+    aliases: []
+    category: "union council of Pakistan"
+    wikidata_id: Q6346542
+    location:
+      lat: 34.78028
+      lon: 73.52417
+      source: wd-Q6346542
+    tags: []
+    provenance:
+      source: wd-Q6346542
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: balakot
+    kind: destination
+    parent: null
+    region: naran-kaghan
+    canonical_name: "Balakot"
+    aliases: ["Bala Kot"]
+    category: "town"
+    wikidata_id: Q3428696
+    location:
+      lat: 34.55056
+      lon: 73.35139
+      source: wd-Q3428696
+    tags: []
+    provenance:
+      source: wd-Q3428696
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: shogran
+    kind: destination
+    parent: null
+    region: naran-kaghan
+    canonical_name: "Shogran"
+    aliases: []
+    category: "village"
+    wikidata_id: Q3694718
+    location:
+      lat: 34.63333
+      lon: 73.46667
+      source: wd-Q3694718
+    tags: []
+    provenance:
+      source: wd-Q3694718
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: lake-saiful-muluk
+    kind: attraction
+    parent: naran
+    region: naran-kaghan
+    canonical_name: "Lake Saiful Muluk"
+    aliases: ["Saiful Muluk Lake", "Saif-ul-Muluk Lake"]
+    category: "lake"
+    wikidata_id: Q523461
+    location:
+      lat: 34.87667
+      lon: 73.69417
+      source: wd-Q523461
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q523461
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: ansoo-lake
+    kind: attraction
+    parent: naran
+    region: naran-kaghan
+    canonical_name: "Ansoo Lake"
+    aliases: ["Ansu Lake"]
+    category: "lake"
+    wikidata_id: Q3246863
+    location:
+      lat: 34.814
+      lon: 73.67664
+      source: wd-Q3246863
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q3246863
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: lulusar-lake
+    kind: attraction
+    parent: naran
+    region: naran-kaghan
+    canonical_name: "Lulusar Lake"
+    aliases: ["Lalusar", "Lulusir", "Lulu Sar", "Lulu Sir", "Lulusar Jheel"]
+    category: "lake"
+    wikidata_id: Q6702961
+    location:
+      lat: 35.07913
+      lon: 73.92713
+      source: wd-Q6702961
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q6702961
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: dudipatsar
+    kind: attraction
+    parent: naran
+    region: naran-kaghan
+    canonical_name: "Dudipatsar"
+    aliases: ["Dudipat Lake", "Dudipath Lake", "Dudi Pat sar", "Dudipat Sar"]
+    category: "lake"
+    wikidata_id: Q5311766
+    location:
+      lat: 35.0185
+      lon: 74.0895
+      source: wd-Q5311766
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q5311766
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: lulusar-dudipatsar-national-park
+    kind: attraction
+    parent: naran
+    region: naran-kaghan
+    canonical_name: "Lulusar-Dudipatsar National Park"
+    aliases: []
+    category: "national park"
+    wikidata_id: Q3695333
+    location:
+      lat: 35.08333
+      lon: 73.93333
+      source: wd-Q3695333
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q3695333
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: babusar-pass
+    kind: attraction
+    parent: naran
+    region: naran-kaghan
+    canonical_name: "Babusar Pass"
+    aliases: ["Babusar Top", "Babusir Top", "Babu Sar Top", "Babu Sir Top", "Babur Top"]
+    category: "mountain pass"
+    wikidata_id: Q797792
+    location:
+      lat: 35.14639
+      lon: 74.0475
+      source: wd-Q797792
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q797792
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: siri-lake
+    kind: attraction
+    parent: shogran
+    region: naran-kaghan
+    canonical_name: "Siri Lake"
+    aliases: []
+    category: "lake"
+    wikidata_id: Q7375499
+    location:
+      lat: 34.62778
+      lon: 73.48806
+      source: wd-Q7375499
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q7375499
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: payee-lake
+    kind: attraction
+    parent: shogran
+    region: naran-kaghan
+    canonical_name: "Payee Lake"
+    aliases: ["Paye Lake", "Paaye Lake"]
+    category: "lake"
+    wikidata_id: Q7346786
+    location:
+      lat: 34.6153
+      lon: 73.4867
+      source: wd-Q7346786
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q7346786
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified

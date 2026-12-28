@@ -1,0 +1,252 @@
+"""SQLAlchemy ORM models for the travel data foundation (see docs/adr/0001)."""
+
+import uuid
+from datetime import date, datetime
+from typing import Any
+
+from geoalchemy2 import Geography
+from sqlalchemy import (
+    ARRAY,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    MetaData,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+    text,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+from safarnama_api.domain.vocabulary import (
+    Confidence,
+    CoverageStatus,
+    DataType,
+    PlaceKind,
+    SourceType,
+    VerificationStatus,
+    values,
+)
+
+NAMING_CONVENTION = {
+    "ix": "ix_%(column_0_label)s",
+    "uq": "uq_%(table_name)s_%(column_0_name)s",
+    "ck": "ck_%(table_name)s_%(constraint_name)s",
+    "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
+    "pk": "pk_%(table_name)s",
+}
+
+
+def _in(column: str, allowed: list[str]) -> str:
+    quoted = ", ".join(f"'{v}'" for v in allowed)
+    return f"{column} IN ({quoted})"
+
+
+class Base(DeclarativeBase):
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
+
+
+def _uuid_pk() -> Mapped[uuid.UUID]:
+    return mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+
+
+def _created_at() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+def _updated_at() -> Mapped[datetime]:
+    return mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class ImportBatch(Base):
+    __tablename__ = "import_batches"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    file_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    collected_at: Mapped[date | None] = mapped_column(Date)
+    record_counts: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    imported_at: Mapped[datetime] = _created_at()
+
+
+class DataSource(Base):
+    __tablename__ = "data_sources"
+    __table_args__ = (CheckConstraint(_in("source_type", values(SourceType)), name="source_type"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    key: Mapped[str] = mapped_column(String(200), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(300), nullable=False)
+    source_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    url: Mapped[str | None] = mapped_column(Text)
+    license: Mapped[str | None] = mapped_column(String(100))
+    accessed_at: Mapped[date | None] = mapped_column(Date)
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+
+
+class Region(Base):
+    __tablename__ = "regions"
+    __table_args__ = (
+        CheckConstraint(_in("coverage_status", values(CoverageStatus)), name="coverage_status"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    slug: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    coverage_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+
+
+class Tag(Base):
+    __tablename__ = "tags"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    slug: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
+    label: Mapped[str] = mapped_column(String(200), nullable=False)
+
+
+class PlaceTag(Base):
+    __tablename__ = "place_tags"
+
+    place_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("places.id", ondelete="CASCADE"), primary_key=True
+    )
+    tag_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True
+    )
+
+
+def _provenance_constraints(data_types: list[str]) -> tuple[CheckConstraint, ...]:
+    return (
+        CheckConstraint(_in("data_type", data_types), name="data_type"),
+        CheckConstraint(_in("confidence", values(Confidence)), name="confidence"),
+        CheckConstraint(
+            _in("verification_status", values(VerificationStatus)), name="verification_status"
+        ),
+        CheckConstraint(
+            "verification_status <> 'verified' OR verified_at IS NOT NULL",
+            name="verified_requires_timestamp",
+        ),
+    )
+
+
+class Place(Base):
+    """A destination (town/hub) or an attraction within a destination. See ADR 0001."""
+
+    __tablename__ = "places"
+    __table_args__ = (
+        CheckConstraint(_in("kind", values(PlaceKind)), name="kind"),
+        CheckConstraint(
+            "(kind = 'attraction' AND parent_id IS NOT NULL)"
+            " OR (kind = 'destination' AND parent_id IS NULL)",
+            name="parent_matches_kind",
+        ),
+        CheckConstraint(
+            "kind = 'attraction' OR"
+            " (visit_duration_min_minutes IS NULL AND visit_duration_max_minutes IS NULL)",
+            name="visit_duration_attraction_only",
+        ),
+        CheckConstraint(
+            "(visit_duration_min_minutes IS NULL) = (visit_duration_max_minutes IS NULL)"
+            " AND (visit_duration_min_minutes IS NULL) = (visit_duration_source_id IS NULL)",
+            name="visit_duration_complete",
+        ),
+        CheckConstraint(
+            "visit_duration_min_minutes IS NULL"
+            " OR (visit_duration_min_minutes > 0"
+            " AND visit_duration_min_minutes <= visit_duration_max_minutes)",
+            name="visit_duration_range",
+        ),
+        CheckConstraint(
+            "(location IS NULL) = (location_source_id IS NULL)", name="location_has_source"
+        ),
+        *_provenance_constraints(
+            [DataType.DESTINATION_PROFILE.value, DataType.ATTRACTION_PROFILE.value]
+        ),
+        Index("ix_places_location", "location", postgresql_using="gist"),
+        Index("ix_places_region_id", "region_id"),
+        Index("ix_places_parent_id", "parent_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    slug: Mapped[str] = mapped_column(String(150), nullable=False, unique=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    parent_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("places.id", ondelete="RESTRICT")
+    )
+    region_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("regions.id", ondelete="RESTRICT"), nullable=False
+    )
+    canonical_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    aliases: Mapped[list[str]] = mapped_column(
+        ARRAY(String(200)), nullable=False, server_default=text("'{}'")
+    )
+    category: Mapped[str | None] = mapped_column(String(100))
+    wikidata_id: Mapped[str | None] = mapped_column(String(20), unique=True)
+    location: Mapped[Any | None] = mapped_column(
+        Geography(geometry_type="POINT", srid=4326, spatial_index=False)
+    )
+    location_source_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("data_sources.id"))
+    visit_duration_min_minutes: Mapped[int | None] = mapped_column(Integer)
+    visit_duration_max_minutes: Mapped[int | None] = mapped_column(Integer)
+    visit_duration_source_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("data_sources.id")
+    )
+    # Provenance of the place record itself.
+    source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_sources.id"), nullable=False)
+    data_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confidence: Mapped[str] = mapped_column(String(20), nullable=False)
+    verification_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    import_batch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("import_batches.id"))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+
+    region: Mapped[Region] = relationship()
+    parent: Mapped["Place | None"] = relationship(remote_side=[id])
+    tags: Mapped[list[Tag]] = relationship(secondary="place_tags")
+    seasonal_windows: Mapped[list["SeasonalWindow"]] = relationship(
+        back_populates="place", cascade="all, delete-orphan"
+    )
+
+
+class SeasonalWindow(Base):
+    """Months in which a place is stated to be accessible. May wrap the year (11 → 3)."""
+
+    __tablename__ = "seasonal_windows"
+    __table_args__ = (
+        CheckConstraint("start_month BETWEEN 1 AND 12", name="start_month"),
+        CheckConstraint("end_month BETWEEN 1 AND 12", name="end_month"),
+        *_provenance_constraints([DataType.SEASONAL_ACCESS.value]),
+        UniqueConstraint("place_id", "start_month", "end_month", "source_id"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    place_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("places.id", ondelete="CASCADE"), nullable=False
+    )
+    start_month: Mapped[int] = mapped_column(Integer, nullable=False)
+    end_month: Mapped[int] = mapped_column(Integer, nullable=False)
+    access_note: Mapped[str | None] = mapped_column(Text)
+    source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_sources.id"), nullable=False)
+    data_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    confidence: Mapped[str] = mapped_column(String(20), nullable=False)
+    verification_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+
+    place: Mapped[Place] = relationship(back_populates="seasonal_windows")

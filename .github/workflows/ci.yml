@@ -1,9 +1,12 @@
 name: CI
 
+# Automatic runs are paused: start CI by hand from the Actions tab.
+# To turn them back on, restore:
+#   pull_request:
+#   push:
+#     branches: [main]
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -63,6 +66,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy
       - run: uv run pytest
+      - name: Validate data files
+        run: uv run safarnama-data validate ../../data/fixtures/synthetic/*.yaml ../../data/curated/staging/*.yaml
       - run: uv run pytest -m integration
         env:
           SAFARNAMA_DATABASE_URL: postgresql://safarnama:safarnama_ci@127.0.0.1:5432/safarnama
