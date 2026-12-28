@@ -1,0 +1,347 @@
+format_version: 1
+batch:
+  name: hunza-gilgit-initial-research
+  is_synthetic: false
+  collected_at: 2026-11-24
+  notes: >-
+    Candidate pilot cluster only, not selected. Names, aliases, categories and
+    coordinates were collected from Wikidata entity JSON on 2026-11-24. No
+    official page stating seasonal months was found, so seasonal windows are
+    omitted. Region and parent groupings are our own planning choices. Nothing
+    has been verified locally.
+
+sources:
+  - key: wd-Q609024
+    name: "Wikidata: Gilgit (Q609024)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q609024
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q607186
+    name: "Wikidata: Karimabad (Q607186)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q607186
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q5617826
+    name: "Wikidata: Gulmit (Q5617826)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q5617826
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q1247039
+    name: "Wikidata: Baltit Fort (Q1247039)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q1247039
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q1438427
+    name: "Wikidata: Altit Fort (Q1438427)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q1438427
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q780770
+    name: "Wikidata: Attabad Lake (Q780770)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q780770
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q125866974
+    name: "Wikidata: Passu Cones Viewpoint (Q125866974)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q125866974
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q7142865
+    name: "Wikidata: Passu Glacier (Q7142865)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q7142865
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q4945506
+    name: "Wikidata: Borith Lake (Q4945506)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q4945506
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q1137017
+    name: "Wikidata: Khunjerab Pass (Q1137017)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q1137017
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q6961020
+    name: "Wikidata: Naltar Valley (Q6961020)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q6961020
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+  - key: wd-Q18126603
+    name: "Wikidata: Kargah Buddha (Q18126603)"
+    source_type: open_data
+    url: https://www.wikidata.org/wiki/Q18126603
+    license: CC0-1.0
+    accessed_at: 2026-11-24
+
+regions:
+  - slug: hunza-gilgit
+    name: Hunza–Gilgit
+    coverage_status: unsupported
+
+places:
+  # ---------- destinations ----------
+  - slug: gilgit
+    kind: destination
+    parent: null
+    region: hunza-gilgit
+    canonical_name: Gilgit
+    aliases: [Gilit, Geelt, Gilt, Gileet]
+    category: city
+    wikidata_id: Q609024
+    location:
+      lat: 35.92083
+      lon: 74.31444
+      source: wd-Q609024
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q609024
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: karimabad
+    kind: destination
+    parent: null
+    region: hunza-gilgit
+    canonical_name: Karimabad
+    aliases: [Baltit, "Karimabad (Hunza)", "Karimabad, Gilgit-Baltistan"]
+    category: town
+    wikidata_id: Q607186
+    location:
+      lat: 36.32778
+      lon: 74.66111
+      source: wd-Q607186
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q607186
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: gulmit
+    kind: destination
+    parent: null
+    region: hunza-gilgit
+    canonical_name: Gulmit
+    aliases: [Gul-e-Gulmit]
+    category: town
+    wikidata_id: Q5617826
+    location:
+      lat: 36.385
+      lon: 74.865
+      source: wd-Q5617826
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q5617826
+      data_type: destination_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  # ---------- attractions: Karimabad ----------
+  - slug: baltit-fort
+    kind: attraction
+    parent: karimabad
+    region: hunza-gilgit
+    canonical_name: Baltit Fort
+    aliases: []
+    category: fort
+    wikidata_id: Q1247039
+    location:
+      lat: 36.32556
+      lon: 74.66972
+      source: wd-Q1247039
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q1247039
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: altit-fort
+    kind: attraction
+    parent: karimabad
+    region: hunza-gilgit
+    canonical_name: Altit Fort
+    aliases: []
+    category: fortification
+    wikidata_id: Q1438427
+    location:
+      lat: 36.31688
+      lon: 74.68209
+      source: wd-Q1438427
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q1438427
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  # ---------- attractions: Gulmit ----------
+  - slug: attabad-lake
+    kind: attraction
+    parent: gulmit
+    region: hunza-gilgit
+    canonical_name: Attabad Lake
+    aliases: [Gojal Lake]
+    category: lake            # Wikidata P31 also lists "landslide-dammed lake"
+    wikidata_id: Q780770
+    location:
+      lat: 36.33684
+      lon: 74.86753
+      source: wd-Q780770
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q780770
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: passu-cones-viewpoint
+    kind: attraction
+    parent: gulmit
+    region: hunza-gilgit
+    canonical_name: Passu Cones Viewpoint
+    aliases: []
+    category: scenic viewpoint
+    wikidata_id: Q125866974
+    location:
+      lat: 36.49257
+      lon: 74.88073
+      source: wd-Q125866974
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q125866974
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: passu-glacier
+    kind: attraction
+    parent: gulmit
+    region: hunza-gilgit
+    canonical_name: Passu Glacier
+    aliases: []
+    category: glacier
+    wikidata_id: Q7142865
+    location:
+      lat: 36.46667
+      lon: 74.76667
+      source: wd-Q7142865
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q7142865
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: borith-lake
+    kind: attraction
+    parent: gulmit
+    region: hunza-gilgit
+    canonical_name: Borith Lake
+    aliases: [Burit Lake, Borit Lake]
+    category: lake
+    wikidata_id: Q4945506
+    location:
+      lat: 36.4304
+      lon: 74.8625
+      source: wd-Q4945506
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q4945506
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: khunjerab-pass
+    kind: attraction
+    parent: gulmit
+    region: hunza-gilgit
+    canonical_name: Khunjerab Pass
+    aliases: ["China Pakistan border crossing #1674"]   # Wikidata also lists "35"; dropped as not a name (subset of Wikidata aliases)
+    category: mountain pass   # Wikidata P31 also lists "border checkpoint"
+    wikidata_id: Q1137017
+    location:
+      lat: 36.85
+      lon: 75.42833
+      source: wd-Q1137017
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q1137017
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  # ---------- attractions: Gilgit ----------
+  - slug: naltar-valley
+    kind: attraction
+    parent: gilgit
+    region: hunza-gilgit
+    canonical_name: Naltar Valley
+    aliases: []
+    category: valley
+    wikidata_id: Q6961020
+    location:
+      lat: 36.16531
+      lon: 74.17857
+      source: wd-Q6961020
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q6961020
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
+
+  - slug: kargah-buddha
+    kind: attraction
+    parent: gilgit
+    region: hunza-gilgit
+    canonical_name: Kargah Buddha
+    aliases: []
+    category: archaeological site   # Wikidata P31 also lists "rock relief"
+    wikidata_id: Q18126603
+    location:
+      lat: 35.91111
+      lon: 74.26278
+      source: wd-Q18126603
+    visit_duration: null
+    tags: []
+    provenance:
+      source: wd-Q18126603
+      data_type: attraction_profile
+      verified_at: null
+      confidence: unknown
+      verification_status: unverified
