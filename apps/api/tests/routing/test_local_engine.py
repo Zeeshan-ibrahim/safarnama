@@ -59,3 +59,16 @@ def test_unreachable_points(
     leg = _plan(engine, ISLAMABAD, point).legs[0]
     assert isinstance(leg, UnresolvedLeg)
     assert leg.reason is reason
+
+
+def test_detour_on_a_real_road(engine: ValhallaProvider) -> None:
+    route = _plan(engine, ISLAMABAD, NARAN)
+    leg = route.legs[0]
+    assert isinstance(leg, ResolvedLeg)
+    line = leg.path.line
+    third = len(line) // 3
+    before, on_road, after = line[third], line[third + 200], line[third + 400]
+    detour = engine.detour_seconds(before, on_road, after)
+    assert detour is not None and detour < 5 * 60
+    # Ansoo Lake has no road, so it can't be a stop on the way.
+    assert engine.detour_seconds(before, Point(34.8138, 73.6766), after) is None

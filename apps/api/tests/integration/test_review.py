@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from safarnama_api.api.routes.review import get_reviewer, get_service
 from safarnama_api.config import Settings
 from safarnama_api.persistence.models import Drive, Review, Reviewer
-from safarnama_api.review.apply import ConfirmedDrive, confirmed_drives
+from safarnama_api.review.apply import DriveCheck, drive_checks
 from safarnama_api.review.drives import DrivesNotReadyError, replace_drives
 from safarnama_api.review.schemas import Access
 from safarnama_api.review.service import NoRouteError, ReviewService
@@ -191,13 +191,13 @@ def test_drive_times(client: TestClient, engine: Engine) -> None:
     _save(client, DRIVE, facts={"access": "jeep", "drive_minutes": 45})
     key = ("fictional-town-a", "fictional-fort-a2")
     with Session(engine) as s:
-        assert confirmed_drives(s) == {key: ConfirmedDrive(Access.JEEP, 45)}
+        assert drive_checks(s) == {key: DriveCheck(False, Access.JEEP, 45)}
     _save(client, DRIVE, facts={"access": "no_road"})
     with Session(engine) as s:
-        assert confirmed_drives(s) == {key: ConfirmedDrive(Access.NO_ROAD, None)}
+        assert drive_checks(s) == {key: DriveCheck(False, Access.NO_ROAD, None)}
     _save(client, DRIVE, outcome="problem", note="Bridge is out")
     with Session(engine) as s:
-        assert confirmed_drives(s) == {}
+        assert drive_checks(s) == {key: DriveCheck(problem=True)}
 
 
 def test_a_closed_stop_is_no_longer_suggested(client: TestClient, engine: Engine) -> None:

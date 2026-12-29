@@ -140,22 +140,27 @@ def apply_all_places(session: Session) -> int:
 
 
 @dataclass(frozen=True)
-class ConfirmedDrive:
-    access: Access
-    drive_minutes: int | None  # None when there is no road
+class DriveCheck:
+    """Our team's newest answer about a drive."""
+
+    problem: bool  # something is wrong, so earlier answers can't be relied on
+    access: Access | None = None
+    drive_minutes: int | None = None
 
 
-def confirmed_drives(session: Session) -> dict[tuple[str, str], ConfirmedDrive]:
-    """Drives our team has approved, by (from, to). Prefer these to the engine's times."""
+def drive_checks(session: Session) -> dict[tuple[str, str], DriveCheck]:
+    """Checked drives, by (from, to). Prefer these to the engine's times."""
     grouped: dict[str, list[Review]] = defaultdict(list)
     for review in session.scalars(
         select(Review).where(Review.ref.startswith("drive:")).order_by(Review.id)
     ):
         grouped[review.ref].append(review)
-    out: dict[tuple[str, str], ConfirmedDrive] = {}
+    out: dict[tuple[str, str], DriveCheck] = {}
     for ref, reviews in grouped.items():
-        facts = combined_facts(reviews)
-        if reviews[-1].outcome == ReviewOutcome.CONFIRMED and facts.access is not None:
-            _, start, end = ref.split(":")
-            out[start, end] = ConfirmedDrive(facts.access, facts.drive_minutes)
+        _, start, end = ref.split(":")
+        if reviews[-1].outcome == ReviewOutcome.PROBLEM:
+            out[start, end] = DriveCheck(problem=True)
+        else:
+            facts = combined_facts(reviews)
+            out[start, end] = DriveCheck(False, facts.access, facts.drive_minutes)
     return out

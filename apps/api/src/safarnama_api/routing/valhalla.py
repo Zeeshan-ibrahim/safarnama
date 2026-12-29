@@ -13,11 +13,15 @@ from safarnama_api.routing.types import (
     Point,
     RoutingError,
     UnresolvedReason,
+    straight_line_meters,
 )
 
 logger = logging.getLogger(__name__)
 
 MAP_SOURCE = "© OpenStreetMap contributors (ODbL)"
+
+# How far a suggested stop may be from the road that leads to it.
+MAX_STOP_GAP_METERS = 300
 
 # Valhalla's own codes. Anything not listed means the engine could not do its job.
 _REASONS = {
@@ -39,6 +43,16 @@ class _Leg(BaseModel):
 
 class _Trip(BaseModel):
     legs: list[_Leg] = Field(min_length=1, max_length=1)
+
+
+class _Cell(BaseModel):
+    time: float | None = Field(ge=0, allow_inf_nan=False)
+    end_lat: float | None = None
+    end_lon: float | None = None
+
+
+class _MatrixResponse(BaseModel):
+    sources_to_targets: list[list[_Cell]]
 
 
 class _RouteResponse(BaseModel):
@@ -113,6 +127,32 @@ class ValhallaProvider:
             logger.error("routing engine returned a route without a line")
             raise RoutingError(UnresolvedReason.ROUTING_UNAVAILABLE)
         return DrivenPath(round(leg.summary.length * 1000), round(leg.summary.time), line)
+
+    def detour_seconds(self, before: Point, stop: Point, after: Point) -> int | None:
+        def at(*points: Point) -> list[dict[str, float]]:
+            return [{"lat": p.lat, "lon": p.lon} for p in points]
+
+        try:
+            response = self._send(
+                "POST",
+                "/sources_to_targets",
+                {"sources": at(before, stop), "targets": at(stop, after), "costing": "auto"},
+            )
+            if response.status_code != httpx.codes.OK:
+                return None
+            table = _MatrixResponse.model_validate_json(response.content).sources_to_targets
+            (there, direct), (_, back) = table
+        except (RoutingError, ValidationError, ValueError):
+            # A suggestion that can't be checked is left out.
+            return None
+        if there.time is None or direct.time is None or back.time is None:
+            return None
+        # The engine starts from the nearest road, which may not be where the stop is.
+        if there.end_lat is None or there.end_lon is None:
+            return None
+        if straight_line_meters(stop, Point(there.end_lat, there.end_lon)) > MAX_STOP_GAP_METERS:
+            return None
+        return max(0, round(there.time + back.time - direct.time))
 
     def info(self) -> EngineInfo:
         if self._version is None:

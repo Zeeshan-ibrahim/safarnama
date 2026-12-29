@@ -2,6 +2,22 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Journey planner rules: 29 December 2026
+- **Status:** proposed, for owner review. The numbers are our own starting points, not travel facts. They are in `journey/rules.py`.
+- **Decision:**
+  - `POST /journeys/plan` takes 2 to 10 stops in order, nights at each, direct or exploring, and an optional month. Nothing is saved, so times are always worked out again.
+  - **Rest breaks:** food or a rest area at least every 2 hours of driving. **Fuel:** a suggestion at least every 150 km. Each offers up to 3 choices.
+  - **Only easy stops are suggested.** The routing engine works out the real detour: at most 10 minutes for breaks and 15 for sights. A stop whose detour can't be checked is left out.
+  - **Sights** are suggested only when exploring, up to 5 per leg, our own places first.
+  - **Times:** a time our team confirmed replaces the engine's, in both directions. If they reported a problem with the drive, earlier answers aren't used and the traveller is warned.
+  - **Totals** are given only when every leg has a route.
+- **Warnings:** a mountain pass whose open months aren't confirmed, or that is out of season; a road that needs a jeep; a reported problem; an unconfirmed time on a mountain road; more than 100 km without a listed fuel station; and more than 8 hours of driving between nights.
+- **Limits:**
+  - Unconfirmed mountain times are too short, so the 8-hour warning can miss long days, and breaks may be too far apart. Confirming the main drives on the review page fixes both.
+  - Confirmed times apply only between the two places that were checked. Adding a stop between them goes back to estimates.
+  - The planner needs the routing engine. Where there isn't one, legs come back as `routing_unavailable`.
+  - Each plan makes many routing requests. Add a rate limit before the planner is public.
+
 ## Reviewer sign-in and hosting: 29 December 2026
 - **Status:** accepted: reviewers work from their own laptops and need a sign-in; host on Vercel first and move to AWS later. The sign-in design is proposed. **Owner:** product owner.
 - **Decision:**
@@ -22,7 +38,7 @@ Add newest accepted decisions at the top with date, status, context, decision, c
   - Confirmed place details go into the live records and are applied again after every `make data-load`. A changed value is credited to "Checked by the Safarnama team"; an unchanged one keeps its original source. Reviewer names are never shown to travellers.
   - A stop reported as a problem is no longer suggested. A place reported as a problem loses its verified status but stays visible.
   - Google Maps links are refused as a source, because its terms don't allow copying its data.
-- **For task 3:** use `confirmed_drives` for drive times and jeep warnings before the routing engine's own times.
+- **For task 3:** use `drive_checks` for drive times and jeep warnings before the routing engine's own times.
 - **Limits:** the page is off unless `SAFARNAMA_REVIEW_ENABLED` is set. Region `coverage_status` can't be changed here.
 
 ## Stops along a route: 29 December 2026
