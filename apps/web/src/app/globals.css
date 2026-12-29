@@ -1,20 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #1a1a1a;
-  --muted: #555555;
+  color-scheme: light dark;
+  --page: #ffffff;
+  --panel: #f3f6f4;
+  --ink: #18201c;
+  --muted: #4d5952;
+  --line: #d3dbd6;
+  --field: #7b8981;
+  --accent: #0b5d3b;
+  --caution: #ffe9b8;
+  --caution-ink: #573a00;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #121212;
-    --foreground: #ededed;
-    --muted: #b0b0b0;
+    --page: #111613;
+    --panel: #1a211d;
+    --ink: #e8eeea;
+    --muted: #aebbb3;
+    --line: #333e38;
+    --field: #7f8d85;
+    --accent: #7fd6a9;
+    --caution: #4a3500;
+    --caution-ink: #ffdf9b;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-accent: var(--accent);
+  --color-caution: var(--caution);
+  --color-caution-ink: var(--caution-ink);
+}
+
+@layer base {
+  body {
+    background: var(--page);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .link {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }

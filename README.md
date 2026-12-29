@@ -2,7 +2,7 @@
 
 A trip planner for domestic travel in Pakistan, built planning-first. Product and architecture documents are in [`docs/`](docs/). Project rules are in [`CLAUDE.md`](CLAUDE.md).
 
-**Status:** Milestone 3 (discovery API). The API serves a small set of unverified places. The web app is still a placeholder.
+**Status:** Milestone 4 (discovery screens). You can browse and filter a small set of unverified places. Trip planning is not built yet.
 
 ## Layout
 
@@ -41,6 +41,16 @@ make db-up               # start local PostGIS on 127.0.0.1:5433
 | `make db-reset` | **Destructive:** delete the local database volume |
 
 `make help` lists all commands.
+
+## See the app
+
+With Docker running, load the data once:
+
+```bash
+make db-up db-migrate data-load
+```
+
+Then run `make dev-api` and `make dev-web` in two terminals and open http://localhost:3000.
 
 ## Discovery endpoints
 

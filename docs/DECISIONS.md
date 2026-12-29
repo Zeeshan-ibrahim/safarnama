@@ -2,6 +2,15 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Milestone 4, discovery screens: 28 December 2026
+- **Status:** milestone start approved by the product owner. The choices below are proposed, awaiting owner review.
+- **Decision:**
+  - The home page is the destination list. Filters are kept in the URL. Each destination has its own page at `/destinations/{slug}`.
+  - Every place shows its verification status and source. Missing facts read "Not stated by our sources".
+  - The interest filter appears only once places have tags.
+  - Locations link to OpenStreetMap. No maps API is used, and the maps provider is still undecided.
+  - Pages are rendered on the server, so the browser never calls the API directly.
+
 ## Milestone 3, discovery API: 28 December 2026
 - **Status:** milestone start approved by the product owner. The choices below are proposed, awaiting owner review.
 - **Decision:**
