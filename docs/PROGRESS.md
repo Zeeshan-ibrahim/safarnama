@@ -25,7 +25,7 @@
 - **Real places.** 10 destinations and 29 attractions around Hunza, Skardu and Naran.
 - **Road routes.** The app can work out the real road, distance and time between places. This works behind the scenes and has no screen yet.
 - **Stops along the way.** The app can list fuel, food, rest areas, viewpoints, attractions, towns and places to stay near a route, in travel order. This has no screen yet either.
-- **A review page for our team.** Someone can confirm or correct places, drive times and stops, and the app uses their answers. They join by invite and sign in. It isn't online yet: see the [hosting plan](plans/hosting.md).
+- **A review page for our team.** Someone can confirm or correct places, drive times and stops, and the app uses their answers. They join by invite and sign in. The code is ready to go online: see the [hosting plan](plans/hosting.md).
 
 ## What we are doing now: Milestone 5
 

@@ -295,6 +295,41 @@ class RouteStop(Base):
     source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_sources.id"), nullable=False)
 
 
+class Drive(Base):
+    """A drive for our team to check, calculated by the routing engine. See review/drives.py."""
+
+    __tablename__ = "drives"
+    __table_args__ = (
+        # An engine that isn't running is never stored as an answer.
+        CheckConstraint("reason IN ('no_road_nearby', 'no_route')", name="reason"),
+        CheckConstraint(
+            "num_nulls(line, distance_meters, duration_seconds)"
+            " = CASE WHEN reason IS NULL THEN 0 ELSE 3 END",
+            name="route_or_reason",
+        ),
+    )
+
+    ref: Mapped[str] = mapped_column(String(320), primary_key=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    category: Mapped[str] = mapped_column(String(40), nullable=False)
+    start_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    end_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    start_location: Mapped[Any] = mapped_column(
+        Geography(geometry_type="POINT", srid=4326, spatial_index=False), nullable=False
+    )
+    end_location: Mapped[Any] = mapped_column(
+        Geography(geometry_type="POINT", srid=4326, spatial_index=False), nullable=False
+    )
+    line: Mapped[Any | None] = mapped_column(
+        Geography(geometry_type="LINESTRING", srid=4326, spatial_index=False)
+    )
+    distance_meters: Mapped[int | None] = mapped_column(Integer)
+    duration_seconds: Mapped[int | None] = mapped_column(Integer)
+    reason: Mapped[str | None] = mapped_column(String(40))
+    map_date: Mapped[date | None] = mapped_column(Date)
+    calculated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class Reviewer(Base):
     """Someone on our team who can check travel data. Not a traveller account."""
 

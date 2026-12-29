@@ -11,7 +11,7 @@ WEB_URL ?= http://localhost:3000
 LOCAL_ROUTING_URL ?= http://127.0.0.1:8002
 ROUTING_ENV = SAFARNAMA_ROUTING_URL=$(LOCAL_ROUTING_URL) $(if $(ROUTING_MAP_DATE),SAFARNAMA_ROUTING_MAP_DATE=$(ROUTING_MAP_DATE))
 
-.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report stops-load stops-report reviewer-invite reviewer-disable review-backup dev-api dev-web lint format typecheck test test-integration test-routing check
+.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report stops-load stops-report drives-load copy-to-hosted reviewer-invite reviewer-disable review-backup dev-api dev-web lint format typecheck test test-integration test-routing check
 
 help: ## List available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-18s %s\n", $$1, $$2}'
@@ -63,6 +63,12 @@ stops-load: ## Import fuel, food, stays and other stops into the local database
 stops-report: ## Write docs/reports/stops-report.md (needs the routing engine)
 	mkdir -p docs/reports
 	cd $(API) && $(ROUTING_ENV) uv run safarnama-stops report --config ../../data/routing/report.yaml --output ../../docs/reports/stops-report.md --database-url $(LOCAL_DATABASE_URL) ../../data/curated/staging/*.yaml
+
+drives-load: ## Calculate the drives our team checks and store them (needs the routing engine)
+	cd $(API) && $(ROUTING_ENV) SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-drives --config ../../data/routing/report.yaml
+
+copy-to-hosted: ## Copy local data into an empty hosted database (set HOSTED_DATABASE_URL first)
+	./scripts/copy-to-hosted.sh
 
 reviewer-invite: ## Invite a reviewer or reset their password: make reviewer-invite EMAIL=... NAME="..."
 	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers invite --email "$(EMAIL)" --name "$(NAME)" --web-url $(WEB_URL)

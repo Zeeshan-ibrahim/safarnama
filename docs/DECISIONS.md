@@ -10,6 +10,7 @@ Add newest accepted decisions at the top with date, status, context, decision, c
   - Passwords are stored as scrypt hashes. Invite links and sessions are stored only as hashes. Sessions last 14 days.
   - Ten wrong passwords lock the account for 15 minutes. The error never says whether an email has an account.
   - Each answer is saved under the signed-in account, so nobody can answer as someone else.
+  - The API never calls the routing engine. The drives to review are calculated on our computer and stored in `drives`.
 - **Next:** [plans/hosting.md](plans/hosting.md).
 
 ## Team review of travel data: 29 December 2026

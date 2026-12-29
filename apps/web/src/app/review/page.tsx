@@ -73,9 +73,8 @@ async function Stops({
         <div role="alert">
           <Notice title="We can't list stops for this drive">
             <p>
-              {result.code === "routing_unavailable"
-                ? "The routing engine isn't running. Start it with: make routing-up"
-                : "There is no known road for this drive, so we can't tell which stops are along it."}
+              There is no known road for this drive, so we can&apos;t tell which
+              stops are along it.
             </p>
           </Notice>
         </div>

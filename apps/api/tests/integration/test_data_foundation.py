@@ -28,6 +28,7 @@ TABLES = {
     "seasonal_windows",
     "route_stops",
     "reviews",
+    "drives",
     "reviewers",
     "reviewer_sessions",
 }

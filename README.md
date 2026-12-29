@@ -65,6 +65,7 @@ make routing-setup   # first time, or to update the map: 160 MB map, 700 MB imag
 make routing-up      # start it again later
 make route-report    # write docs/reports/route-report.md
 make stops-load      # load fuel, food, stays and other stops from the same map file (needs make db-up db-migrate)
+make drives-load     # store the drives our team checks (needs make data-load)
 make stops-report    # write docs/reports/stops-report.md
 ```
 

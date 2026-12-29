@@ -30,7 +30,6 @@ from safarnama_api.review.service import (
     ReviewService,
     UnknownItemError,
 )
-from safarnama_api.routing.valhalla import ValhallaProvider
 from safarnama_api.stops.types import StopKind
 
 
@@ -72,24 +71,10 @@ CurrentReviewer = Annotated[Reviewer, Depends(get_reviewer)]
 signed_in = [Depends(get_reviewer)]
 
 
-def get_service(
-    session: Db, settings: Annotated[Settings, Depends(get_settings)]
-) -> Iterator[ReviewService]:
-    provider = ValhallaProvider(
-        str(settings.routing_url) if settings.routing_url else None,
-        timeout_seconds=settings.routing_timeout_seconds,
-        map_data_date=settings.routing_map_date,
+def get_service(session: Db, settings: Annotated[Settings, Depends(get_settings)]) -> ReviewService:
+    return ReviewService(
+        session=session, now=datetime.now(UTC), include_synthetic=settings.include_synthetic_data
     )
-    try:
-        yield ReviewService(
-            session=session,
-            provider=provider,
-            now=datetime.now(UTC),
-            max_road_gap_meters=settings.routing_max_road_gap_meters,
-            include_synthetic=settings.include_synthetic_data,
-        )
-    finally:
-        provider.close()
 
 
 Service = Annotated[ReviewService, Depends(get_service)]
@@ -151,7 +136,7 @@ def list_stops(service: Service, drive: Ref, kind: StopKind) -> list[Item]:
     except UnknownItemError as exc:
         raise _not_found() from exc
     except NoRouteError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, detail=exc.reason.value) from exc
+        raise HTTPException(status.HTTP_409_CONFLICT, detail=exc.reason) from exc
 
 
 @router.get("/item", dependencies=signed_in)

@@ -1,22 +1,27 @@
 """Lists what needs checking and records the answers."""
 
+import json
 from dataclasses import dataclass
 from datetime import datetime
-from itertools import pairwise
-from pathlib import Path
+from typing import Any
 
-import yaml
 from geoalchemy2 import Geometry
 from sqlalchemy import cast, func, select
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import InstrumentedAttribute, Session, joinedload
 
 from safarnama_api.domain.vocabulary import PlaceKind, ReviewOutcome, VerificationStatus
-from safarnama_api.persistence.models import Place, Review, Reviewer, RouteStop, SeasonalWindow
+from safarnama_api.persistence.models import (
+    Drive,
+    Place,
+    Review,
+    Reviewer,
+    RouteStop,
+    SeasonalWindow,
+)
 from safarnama_api.review.apply import (
     apply_to_place,
     combined_facts,
     coordinates,
-    drive_ref,
     place_ref,
 )
 from safarnama_api.review.schemas import (
@@ -30,19 +35,10 @@ from safarnama_api.review.schemas import (
     PastReview,
     ReviewIn,
 )
-from safarnama_api.routing.report import ReportConfig
-from safarnama_api.routing.service import plan_route
-from safarnama_api.routing.types import (
-    Point,
-    ResolvedLeg,
-    RouteProvider,
-    UnresolvedLeg,
-    straight_line_meters,
-)
+from safarnama_api.routing.types import Point, UnresolvedReason, straight_line_meters
 from safarnama_api.stops.nearby import find_nearby
 from safarnama_api.stops.types import StopKind
 
-DRIVES_PATH = Path(__file__).resolve().parents[5] / "data" / "routing" / "report.yaml"
 STOP_DISTANCE_METERS = 1000
 # A bigger move is more likely to be a typing mistake, such as swapped numbers.
 MAX_MOVE_METERS = 50_000
@@ -68,32 +64,16 @@ class InvalidReviewError(Exception):
 class NoRouteError(Exception):
     """Stops can't be listed because the drive has no route."""
 
-    def __init__(self, leg: UnresolvedLeg) -> None:
-        super().__init__(leg.reason.value)
-        self.reason = leg.reason
-
-
-@dataclass(frozen=True)
-class _End:
-    name: str
-    point: Point
-
-
-@dataclass(frozen=True)
-class _Drive:
-    start: _End
-    end: _End
-    group: str
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
 
 
 @dataclass(frozen=True)
 class ReviewService:
     session: Session
-    provider: RouteProvider
     now: datetime
-    max_road_gap_meters: int
     include_synthetic: bool = False
-    drives_path: Path = DRIVES_PATH
 
     # --- Lists ---
 
@@ -109,13 +89,12 @@ class ReviewService:
         drive = self._drives().get(ref)
         if drive is None:
             raise UnknownItemError
-        leg = self._leg(drive)
-        if isinstance(leg, UnresolvedLeg):
-            raise NoRouteError(leg)
+        if drive.reason is not None or drive.distance_meters is None:
+            raise NoRouteError(drive.reason or "no_route")
         nearby = find_nearby(
             self.session,
-            leg.path.line,
-            route_meters=leg.path.distance_meters,
+            self._points(Drive.line, ref),
+            route_meters=drive.distance_meters,
             kinds={kind},
             max_distance_meters=STOP_DISTANCE_METERS,
             include_rejected=True,
@@ -127,7 +106,7 @@ class ReviewService:
                 s.name,
                 s.subtype,
                 latest.get(s.ref),
-                f"about {s.meters_along_route / 1000:.0f} km from {drive.start.name}",
+                f"about {s.meters_along_route / 1000:.0f} km from {drive.start_name}",
             )
             for s in nearby
             if s.ref.startswith("osm:")
@@ -151,15 +130,15 @@ class ReviewService:
             if drive is None:
                 raise UnknownItemError
             item = self._drive_item(ref, drive, last)
-            facts, points = combined_facts(history), [drive.start.point, drive.end.point]
-            leg = self._leg(drive)
-            estimate = (
-                Estimate(
-                    distance_meters=leg.path.distance_meters,
-                    duration_seconds=leg.path.duration_seconds,
-                )
-                if isinstance(leg, ResolvedLeg)
-                else Estimate(reason=leg.reason)
+            facts = combined_facts(history)
+            points = [
+                *self._points(Drive.start_location, ref),
+                *self._points(Drive.end_location, ref),
+            ]
+            estimate = Estimate(
+                distance_meters=drive.distance_meters,
+                duration_seconds=drive.duration_seconds,
+                reason=UnresolvedReason(drive.reason) if drive.reason else None,
             )
         else:
             stop, point = self._stop(ref)
@@ -251,44 +230,18 @@ class ReviewService:
             raise UnknownItemError
         return row[0], Point(row[1], row[2])
 
-    def _drives(self) -> dict[str, _Drive]:
-        """Our sample journeys leg by leg, then each destination to its attractions."""
-        config = ReportConfig.model_validate(yaml.safe_load(self.drives_path.read_text()))
-        # Points without a source only exist to test drives that must fail.
-        ends = {
-            slug: _End(p.name, Point(p.lat, p.lon))
-            for slug, p in config.points.items()
-            if p.source is not None
-        }
-        places = self._places()
-        location = cast(Place.location, Geometry)
-        points = {
-            slug: Point(lat, lon)
-            for slug, lat, lon in self.session.execute(
-                select(Place.slug, func.ST_Y(location), func.ST_X(location)).where(
-                    Place.location.is_not(None)
-                )
-            )
-        }
-        ends |= {p.slug: _End(p.canonical_name, points[p.slug]) for p in places if p.slug in points}
-        pairs = [(a, b, "Main route") for j in config.journeys for a, b in pairwise(j)]
-        pairs += [
-            (p.parent.slug, p.slug, "To an attraction") for p in places if p.parent is not None
-        ]
-        return {
-            drive_ref(a, b): _Drive(ends[a], ends[b], group)
-            for a, b, group in pairs
-            if a in ends and b in ends and ends[a].point != ends[b].point
-        }
+    def _drives(self) -> dict[str, Drive]:
+        """Calculated in advance by `safarnama-drives`."""
+        return {d.ref: d for d in self.session.scalars(select(Drive).order_by(Drive.position))}
 
-    def _leg(self, drive: _Drive) -> ResolvedLeg | UnresolvedLeg:
-        route = plan_route(
-            self.provider,
-            [drive.start.point, drive.end.point],
-            max_road_gap_meters=self.max_road_gap_meters,
-            now=self.now,
+    def _points(self, column: InstrumentedAttribute[Any], ref: str) -> list[Point]:
+        """The points of one of a drive's shapes, in order."""
+        shape = self.session.scalar(
+            select(func.ST_AsGeoJSON(cast(column, Geometry), 15)).where(Drive.ref == ref)
         )
-        return route.legs[0]
+        coordinates = json.loads(shape or "{}").get("coordinates", [])
+        pairs = coordinates if coordinates and isinstance(coordinates[0], list) else [coordinates]
+        return [Point(lat, lon) for lon, lat in pairs]
 
     def _place_facts(self, place: Place) -> tuple[Facts, Point | None]:
         point = coordinates(self.session, place)
@@ -332,9 +285,9 @@ class ReviewService:
             item.status = ItemStatus.CONFIRMED
         return item
 
-    def _drive_item(self, ref: str, drive: _Drive, last: Review | None) -> Item:
-        title = f"{drive.start.name} to {drive.end.name}"
-        return _item(ref, ItemType.DRIVE, title, drive.group, last)
+    def _drive_item(self, ref: str, drive: Drive, last: Review | None) -> Item:
+        title = f"{drive.start_name} to {drive.end_name}"
+        return _item(ref, ItemType.DRIVE, title, drive.category, last)
 
     def _stop_item(
         self,

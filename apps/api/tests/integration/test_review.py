@@ -2,7 +2,6 @@
 
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -13,11 +12,20 @@ from sqlalchemy.orm import Session
 
 from safarnama_api.api.routes.review import get_reviewer, get_service
 from safarnama_api.config import Settings
-from safarnama_api.persistence.models import Review, Reviewer
+from safarnama_api.persistence.models import Drive, Review, Reviewer
 from safarnama_api.review.apply import ConfirmedDrive, confirmed_drives
+from safarnama_api.review.drives import DrivesNotReadyError, replace_drives
 from safarnama_api.review.schemas import Access
-from safarnama_api.review.service import ReviewService
-from safarnama_api.routing.types import DrivenPath, EngineInfo, Point
+from safarnama_api.review.service import NoRouteError, ReviewService
+from safarnama_api.routing.report import ReportConfig
+from safarnama_api.routing.types import (
+    DrivenPath,
+    EngineInfo,
+    Point,
+    RouteProvider,
+    RoutingError,
+    UnresolvedReason,
+)
 from safarnama_api.stops.load import replace_stops
 from safarnama_api.stops.nearby import find_nearby
 from safarnama_api.stops.osm import Extraction
@@ -49,25 +57,34 @@ def _stops() -> list[OsmStop]:
     ]
 
 
+def _store_drives(session: Session, provider: RouteProvider, synthetic: bool = True) -> int:
+    journey = ["fictional-town-a", "fictional-town-b"]
+    drives = replace_drives(
+        session,
+        provider,
+        ReportConfig(points={}, journeys=[journey]),
+        max_road_gap_meters=1000,
+        now=datetime.now(UTC),
+        include_synthetic=synthetic,
+    )
+    return len(drives)
+
+
 @pytest.fixture(scope="module")
 def engine(test_db_url: str) -> Iterator[Engine]:
     with migrated_engine(test_db_url) as eng:
         load_fixture(eng)
         with Session(eng) as s, s.begin():
             replace_stops(s, Extraction(_stops()), date(2026, 12, 1))
+            _store_drives(s, StraightRoads())
         yield eng
 
 
 @pytest.fixture
-def client(engine: Engine, test_db_url: str, tmp_path: Path) -> Iterator[TestClient]:
-    drives = tmp_path / "drives.yaml"
-    drives.write_text("points: {}\njourneys: [[fictional-town-a, fictional-town-b]]\n")
-
+def client(engine: Engine, test_db_url: str) -> Iterator[TestClient]:
     def service() -> Iterator[ReviewService]:
         with Session(engine) as session:
-            yield ReviewService(
-                session, StraightRoads(), datetime.now(UTC), 1000, True, drives_path=drives
-            )
+            yield ReviewService(session, datetime.now(UTC), True)
 
     settings = Settings(
         environment="test",
@@ -224,3 +241,32 @@ def test_other_websites_cannot_post_a_review(client: TestClient) -> None:
     """A page can send text without asking the browser first, but not JSON."""
     response = client.post("/review/item", content="{}", headers={"content-type": "text/plain"})
     assert response.status_code == 422
+
+
+class NoRoads(StraightRoads):
+    def __init__(self, reason: UnresolvedReason) -> None:
+        self.reason = reason
+
+    def drive(self, start: Point, end: Point) -> DrivenPath:
+        raise RoutingError(self.reason)
+
+
+def test_a_drive_without_a_road(engine: Engine) -> None:
+    with Session(engine) as s:
+        _store_drives(s, NoRoads(UnresolvedReason.NO_ROUTE))
+        service = ReviewService(s, datetime.now(UTC), True)
+        estimate = service.detail(DRIVE).estimate
+        assert estimate and (estimate.reason, estimate.distance_meters) == ("no_route", None)
+        with pytest.raises(NoRouteError):
+            service.stops(DRIVE, StopKind.FUEL)
+        s.rollback()
+
+
+def test_stored_drives_are_kept_when_they_cannot_be_recalculated(engine: Engine) -> None:
+    with Session(engine) as s:
+        before = len(s.scalars(select(Drive)).all())
+        with pytest.raises(DrivesNotReadyError, match="isn't running"):
+            _store_drives(s, NoRoads(UnresolvedReason.ROUTING_UNAVAILABLE))
+        with pytest.raises(DrivesNotReadyError, match="no places"):
+            _store_drives(s, StraightRoads(), synthetic=False)
+        assert len(s.scalars(select(Drive)).all()) == before > 0
