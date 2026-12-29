@@ -6,6 +6,7 @@ import {
   simplifyLine,
 } from "@/lib/journey";
 import { summaryOf, toView } from "@/lib/journey-view";
+import { fitRoute } from "@/lib/route-shape";
 
 const SIZE = { width: 1200, height: 630 };
 const TEXT_WIDTH = 540;
@@ -32,41 +33,12 @@ export async function GET(request: Request) {
     s.location.lon,
     s.location.lat,
   ]);
-  const all = [...lines.flat(), ...places];
-  const lats = all.map(([, lat]) => lat);
-  const middle = (Math.min(...lats) + Math.max(...lats)) / 2;
-  // Degrees of longitude get shorter towards the north.
-  const flat = ([lon, lat]: LonLat): [number, number] => [
-    lon * Math.cos((middle * Math.PI) / 180),
-    -lat,
-  ];
-  const xs = all.map((p) => flat(p)[0]);
-  const ys = all.map((p) => flat(p)[1]);
-  const [left, top] = [Math.min(...xs), Math.min(...ys)];
-  const [w, h] = [Math.max(...xs) - left, Math.max(...ys) - top];
   const [boxW, boxH] = [SIZE.width - TEXT_WIDTH, SIZE.height];
-  const scale = Math.min(
-    (boxW - 2 * PAD) / Math.max(w, 0.01),
-    (boxH - 2 * PAD) / Math.max(h, 0.01),
-  );
-  const at = (point: LonLat) => {
-    const [x, y] = flat(point);
-    return {
-      x: (x - left) * scale + (boxW - w * scale) / 2,
-      y: (y - top) * scale + (boxH - h * scale) / 2,
-    };
-  };
-  const path = lines
-    .filter((line) => line.length > 1)
-    .map((line) =>
-      line
-        .map((point, i) => {
-          const { x, y } = at(point);
-          return `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
-        })
-        .join(""),
-    )
-    .join("");
+  const { path, at } = fitRoute(lines, places, {
+    width: boxW,
+    height: boxH,
+    pad: PAD,
+  });
 
   return new ImageResponse(
     <div

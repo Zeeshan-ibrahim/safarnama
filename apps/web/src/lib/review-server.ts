@@ -33,7 +33,7 @@ const COOKIE = "session";
 /** Only for the header: the session may have ended. `getAccount` asks the API. */
 export const hasSession = async () => (await cookies()).has(COOKIE);
 
-async function sessionToken(): Promise<string | undefined> {
+export async function sessionToken(): Promise<string | undefined> {
   return (await cookies()).get(COOKIE)?.value;
 }
 

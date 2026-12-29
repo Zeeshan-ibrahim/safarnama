@@ -18,6 +18,7 @@ from safarnama_api.api.routes import (
     places,
     review,
     team,
+    trips,
 )
 from safarnama_api.config import Settings, get_settings
 from safarnama_api.db import Database, DatabaseNotConfiguredError
@@ -76,6 +77,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(team.router)
     app.include_router(changes.router)
     app.include_router(pictures.router)
+    app.include_router(trips.router)
     return app
 
 

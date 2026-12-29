@@ -16,7 +16,7 @@
 | 4. Browse places | Screens to search and view places | Done |
 | **5. See your journey** | **Your road trip on a map** | **In progress: 7 of 8 tasks done** |
 | 6. Days and budget | A day-by-day plan with costs | Not started |
-| 7. Stay and save | Hotels, accounts and saved trips | Accounts done early. The rest is not started |
+| 7. Stay and save | Hotels, accounts and saved trips | Accounts and saved trips done early. Hotels are not started |
 | Later | Trip photos, sharing and public journeys | Not started |
 
 ## What we have done
@@ -32,7 +32,8 @@
 - **Add places while browsing.** Each place has an "Add to my journey" button that shows where it fits and what it adds to the drive. Each destination page now has a map linked to its list of attractions.
 - **A review page for our team.** Someone can confirm or correct places, drive times and stops, and the app uses their answers. They can also add new places and drives, edit names and types, and hide places. The code is ready to go online: see the [hosting plan](plans/hosting.md).
 - **Photos of places.** Our team can upload its own photos, and travellers see them on Explore, the landing page and each place. It needs a Cloudinary account to switch on.
-- **Accounts.** People can ask for an account and an admin approves them. Admins look after users and reviewers on the Team page, and one superadmin also looks after admins. Planning and exploring need an account; the landing page and shared journeys are public. Saving journeys to an account comes later.
+- **Accounts.** People can ask for an account and an admin approves them. Admins look after users and reviewers on the Team page, and one superadmin also looks after admins. Planning and exploring need an account; the landing page and shared journeys are public.
+- **My trips.** Every journey someone plans is kept in their account, up to the last 20. They can save the ones they want to keep, then rename, copy, share or delete them.
 
 ## What we are doing now: Milestone 5
 
@@ -57,7 +58,7 @@ The first route we are perfecting is Lahore, Islamabad, Naran, Hunza.
 
 - **Before real users:** live travel times that reflect current conditions. We use fixed times while building.
 - **Milestone 6:** number of travellers, budget and a day-by-day plan.
-- **Milestone 7:** hotel details and saved trips.
+- **Milestone 7:** hotel details.
 - **Under consideration:** a mobile app. It is not part of the first version yet.
 - **After that:** trip photos, timelines and journeys shared with others.
 

@@ -2,6 +2,17 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## 2026-12-29: Saved trips
+- **Status:** asked for by the owner. The rules below are proposed. **Owner:** product owner. Replaces the earlier rule that journeys are only kept in their address.
+- **Decision:**
+  - Every journey someone plans is kept in their account by itself, as a recent journey. The last 20 stay. Planning the same journey again doesn't repeat it. The example and other people's shared journeys are not kept.
+  - "Save" keeps a journey until it is deleted. An account can hold 100 saved trips.
+  - Editing a journey changes its trip straight away. "Make a copy" keeps the first version. Only opening a trip never changes it, so an old link can't overwrite a newer version.
+  - We store the stops, nights and choices, plus names and a rough line for the list. Routes, times and warnings are worked out again on every visit.
+  - Only the owner of a trip can reach it. Admins have no page for other people's trips. Trips are deleted with their account.
+  - Shared links still hold the whole journey, so they keep working after a trip is changed or deleted. The delete window says so, unlike the design.
+- **Data:** table `trips`, migration 0010. `make review-backup` and `make copy-to-hosted` include it.
+
 ## 2026-12-29: Adding places while browsing
 - **Status:** proposed. **Owner:** product owner.
 - **Decision:**
@@ -77,7 +88,7 @@ Add newest accepted decisions at the top with date, status, context, decision, c
 ## Journey planner rules: 29 December 2026
 - **Status:** proposed, for owner review. The numbers are our own starting points, not travel facts. They are in `journey/rules.py`.
 - **Decision:**
-  - `POST /journeys/plan` takes 2 to 10 stops in order, nights at each, direct or exploring, and an optional month. Nothing is saved, so times are always worked out again.
+  - `POST /journeys/plan` takes 2 to 10 stops in order, nights at each, direct or exploring, and an optional month. It saves nothing, so times are always worked out again.
   - **Rest breaks:** food or a rest area at least every 2 hours of driving. **Fuel:** a suggestion at least every 150 km. Each offers up to 3 choices.
   - **Only easy stops are suggested.** The routing engine works out the real detour: at most 10 minutes for breaks and 15 for sights. A stop whose detour can't be checked is left out.
   - **Sights** are suggested only when exploring, up to 5 per leg, our own places first.

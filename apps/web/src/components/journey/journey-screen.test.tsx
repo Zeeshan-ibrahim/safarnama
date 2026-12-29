@@ -11,7 +11,8 @@ import { beforeEach, vi } from "vitest";
 import { testJourney } from "@/journey-test-data";
 import type { Journey, JourneyRequest } from "@/lib/journey";
 import { parseJourney } from "@/lib/journey";
-import { forgetJourney, lastJourney } from "@/lib/last-journey";
+import { forgetJourney, lastJourney, lastTrip } from "@/lib/last-journey";
+import type { OpenTrip } from "@/lib/trips";
 import { JourneyScreen } from "./journey-screen";
 import type { MapCanvasProps } from "./map-canvas";
 
@@ -218,7 +219,15 @@ function planned({ stops }: JourneyRequest): Journey {
   };
 }
 
-function Site({ start, answer }: { start: string; answer: typeof planned }) {
+function Site({
+  trip,
+  start,
+  answer,
+}: {
+  trip?: OpenTrip | null;
+  start: string;
+  answer: typeof planned;
+}) {
   const [href, setHref] = useState(start);
   useEffect(() => {
     visit = setHref;
@@ -230,7 +239,14 @@ function Site({ start, answer }: { start: string; answer: typeof planned }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [href],
   );
-  return <JourneyScreen request={request} journey={journey} />;
+  return (
+    <JourneyScreen
+      request={request}
+      journey={journey}
+      own={trip !== undefined}
+      trip={trip}
+    />
+  );
 }
 
 const START = "/journey?stop=osm:node/1&stop=place:beta,2&stop=place:gamma";
@@ -452,5 +468,128 @@ describe("sharing a journey", () => {
     expect(screen.queryByRole("group", { name: "Nights in Beta" })).toBeNull();
     press("Make my own copy");
     expect(push).toHaveBeenCalledWith(START);
+  });
+});
+
+describe("keeping a journey in the account", () => {
+  const ID = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  type Call = { method: string; path: string; body: Record<string, unknown> };
+  let calls: Call[];
+  let respond: (call: Call) => Response | Promise<Response>;
+  const kept = (saved = false) =>
+    Response.json({ id: ID, saved, name: saved ? "Summer" : null });
+  const refs = (call: Call | undefined) =>
+    (call?.body.journey as JourneyRequest).stops.map((s) => s.ref);
+
+  beforeEach(() => {
+    forgetJourney();
+    calls = [];
+    respond = () => kept();
+    window.history.replaceState(null, "", START);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (path: string, init: RequestInit) => {
+        const call = {
+          method: init.method!,
+          path,
+          body: JSON.parse(init.body as string),
+        };
+        calls.push(call);
+        return respond(call);
+      }),
+    );
+  });
+
+  const show = (trip: { saved: boolean } | null) =>
+    render(
+      <Site
+        start={START}
+        answer={planned}
+        trip={trip && { id: ID, name: null, ...trip }}
+      />,
+    );
+  const removeBeta = async () => {
+    press("Edit");
+    fireEvent.click(await screen.findByRole("button", { name: "Remove Beta" }));
+  };
+
+  it("keeps a new journey by itself, and saves it when asked", async () => {
+    show(null);
+    await waitFor(() => expect(window.location.search).toContain(`trip=${ID}`));
+    expect(calls).toMatchObject([{ method: "POST", path: "/api/trips" }]);
+    expect(lastTrip()).toBe(ID);
+    respond = () => kept(true);
+    press("Save");
+    expect(await screen.findByText("This journey is saved.")).toBeVisible();
+    expect(calls[1]).toMatchObject({
+      method: "PATCH",
+      path: `/api/trips/${ID}`,
+      body: { saved: true },
+    });
+    expect(screen.getByRole("heading", { name: "Summer" })).toBeVisible();
+    expect(screen.getByRole("link", { name: /^Saved/ })).toHaveAttribute(
+      "href",
+      "/trips",
+    );
+  });
+
+  it("never writes to a trip that is only opened", async () => {
+    show({ saved: true });
+    await screen.findByRole("button", { name: "Stop 1: Beta" });
+    expect(calls).toEqual([]);
+  });
+
+  it("keeps an edit and its undo in the same trip", async () => {
+    respond = () => kept(true);
+    show({ saved: true });
+    await removeBeta();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(replace.mock.lastCall![0]).toContain(`&trip=${ID}`);
+    expect(calls[0]).toMatchObject({ method: "PUT", path: `/api/trips/${ID}` });
+    expect(refs(calls[0])).toEqual(["osm:node/1", "place:gamma"]);
+    press("Undo");
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(refs(calls[1])).toEqual(["osm:node/1", "place:beta", "place:gamma"]);
+  });
+
+  it("doesn't lose an edit made while the last one is being kept", async () => {
+    let finish: () => void = () => undefined;
+    respond = () =>
+      new Promise((resolve) => {
+        finish = () => resolve(kept(true));
+      });
+    show({ saved: true });
+    await removeBeta();
+    await waitFor(() => expect(calls).toHaveLength(1));
+    press("Undo");
+    await screen.findByRole("button", { name: "Remove Beta" });
+    expect(calls).toHaveLength(1);
+    respond = () => kept(true);
+    await act(async () => finish());
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(refs(calls[1])).toContain("place:beta");
+  });
+
+  it("says when a change to a saved trip isn't kept, and tries again", async () => {
+    respond = () => Response.json({ error: "x" }, { status: 503 });
+    show({ saved: true });
+    await removeBeta();
+    press("Done");
+    expect(await screen.findByText(/We couldn't save that/)).toBeVisible();
+    respond = () => kept(true);
+    press("Save my change");
+    await waitFor(() =>
+      expect(screen.queryByText(/We couldn't save that/)).toBeNull(),
+    );
+    expect(calls.map((c) => c.method)).toEqual(["PUT", "PUT", "PATCH"]);
+  });
+
+  it("stays quiet when a recent journey can't be kept", async () => {
+    respond = () => Response.json({ error: "x" }, { status: 503 });
+    show(null);
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(screen.queryByRole("alert")).toBeNull();
+    press("Save");
+    expect(await screen.findByText(/We couldn't save that/)).toBeVisible();
   });
 });

@@ -13,7 +13,7 @@ it("shows each role what it can use", () => {
   const { rerender } = render(<SiteHeader signedIn={false} account={null} />);
   expect(main()).toEqual(["/sign-in", "/create-account"]);
 
-  const everyone = ["/plan", "/explore"];
+  const everyone = ["/plan", "/explore", "/trips"];
   for (const [role, staff] of [
     ["user", []],
     ["reviewer", ["/review"]],

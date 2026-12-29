@@ -14,6 +14,8 @@ import {
 } from "@/lib/journey";
 import { summaryOf, toView } from "@/lib/journey-view";
 import { getAccount, requireAccount } from "@/lib/review-server";
+import { isTripId } from "@/lib/trips";
+import { getTrip } from "@/lib/trips-server";
 
 /** The page and its title need the same journey, so it is planned once per visit. */
 const plan = cache((key: string) =>
@@ -92,8 +94,16 @@ export default async function JourneyPage({ searchParams }: Props) {
     }
   }
   const request = parseJourney(params);
-  const result = request && (await plan(JSON.stringify(request)));
-  if (!result || (!result.ok && result.reason === "invalid_filter")) {
+  const own = !isShared(params) && params.stop !== undefined;
+  const [result, trip] = await Promise.all([
+    request && plan(JSON.stringify(request)),
+    own && isTripId(params.trip) ? getTrip(params.trip) : null,
+  ]);
+  if (
+    !request ||
+    !result ||
+    (!result.ok && result.reason === "invalid_filter")
+  ) {
     return (
       <Problem
         title="We can't find that journey"
@@ -115,7 +125,10 @@ export default async function JourneyPage({ searchParams }: Props) {
       request={request}
       journey={result.ok ? result.data : null}
       shared={isShared(params)}
-      own={!isShared(params) && params.stop !== undefined}
+      own={own}
+      // Without an answer the journey still opens. It is then kept as a recent one.
+      trip={trip?.ok ? trip.data : null}
+      changed={params.changed === "1"}
       show={/^\d$/.test(String(params.show)) ? Number(params.show) : null}
       problem={
         <Problem

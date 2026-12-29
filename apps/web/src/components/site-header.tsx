@@ -22,6 +22,7 @@ function linksFor(role: Role | null, path: string) {
       label: "Explore",
       current: path === "/explore" || path.startsWith("/destinations"),
     },
+    { href: "/trips", label: "My trips", current: path === "/trips" },
   ];
   if (role && isStaff(role)) {
     links.push({
@@ -153,7 +154,8 @@ export function SiteHeader({
               button={
                 <>
                   <User aria-hidden="true" className="size-5" />
-                  <span className="max-w-24 truncate lg:max-w-40">
+                  {/* On tablets the links need the room. */}
+                  <span className="hidden max-w-40 truncate lg:block">
                     {account?.name ?? "Account"}
                   </span>
                   <ChevronDown aria-hidden="true" className="size-4" />

@@ -1,14 +1,17 @@
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 const SHOWN_MS = 10_000;
 
+export const TOAST_ACTION =
+  "flex min-h-11 cursor-pointer items-center px-3 font-bold underline underline-offset-4";
+
 /** Goes away by itself, but not while someone is about to use it. */
-export function UndoToast({
+export function Toast({
   text,
-  onUndo,
+  children,
 }: {
   text: string;
-  onUndo: () => void;
+  children: ReactNode; // one button or link
 }) {
   const [gone, setGone] = useState(false);
   const [held, setHeld] = useState(false);
@@ -27,13 +30,7 @@ export function UndoToast({
       className="bg-ink text-page pointer-events-auto flex w-full max-w-md items-center gap-4 rounded-lg py-1 pr-1 pl-4 shadow-lg"
     >
       <span className="flex-1 py-2 text-sm">{text}</span>
-      <button
-        type="button"
-        onClick={onUndo}
-        className="min-h-11 cursor-pointer px-3 font-bold underline underline-offset-4"
-      >
-        Undo
-      </button>
+      {children}
     </div>
   );
 }

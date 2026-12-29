@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { ServiceUnavailable } from "@/components/notice";
 import { isStaff, ROLES } from "@/lib/account";
@@ -78,9 +79,13 @@ export default async function AccountPage() {
           Journeys
         </h2>
         <Row
-          title="Keeping a journey"
-          text="Journeys aren't saved to your account yet. Open Share on a journey and save its link."
-        />
+          title="My trips"
+          text="Your saved trips and the journeys you planned lately."
+        >
+          <Link href="/trips" className="btn btn-second shrink-0">
+            Open
+          </Link>
+        </Row>
       </section>
     </div>
   );

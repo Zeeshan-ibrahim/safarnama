@@ -7,7 +7,6 @@ import { type FormEvent, useEffect, useState, useTransition } from "react";
 import {
   type Addition,
   type Journey,
-  journeyHref,
   type JourneyRequest,
   MAX_STOPS,
   type Stop,
@@ -20,7 +19,8 @@ import {
   toView,
   unanswered,
 } from "@/lib/journey-view";
-import { forgetJourney, lastJourney } from "@/lib/last-journey";
+import { forgetJourney, lastJourney, lastTrip } from "@/lib/last-journey";
+import { tripHref } from "@/lib/trips";
 import { planHref } from "@/lib/trip";
 import { Dialog } from "./dialog";
 import { Effect } from "./journey/add-panel";
@@ -101,7 +101,7 @@ async function workOut(
 
 /** The journey's address, opened with one of its stops selected. */
 const showing = (journey: JourneyRequest, index: number) =>
-  `${journeyHref(journey)}&show=${index}`;
+  `${tripHref(journey, lastTrip())}&show=${index}`;
 
 function StartJourney({ place }: { place: Place }) {
   const router = useRouter();
@@ -233,7 +233,10 @@ function ChooseWhere({
 
   function add({ index }: Option) {
     const stops = insertStop(journey.stops, index, { ref: place.ref, nights });
-    startMove(() => router.push(showing({ ...journey, stops }, index)));
+    startMove(() =>
+      // The journey page keeps the change in the trip.
+      router.push(`${showing({ ...journey, stops }, index)}&changed=1`),
+    );
   }
 
   return (
@@ -345,7 +348,7 @@ function AddDialog({
             {`Your journey already has ${MAX_STOPS} stops, which is the most it can have. Remove one to make room.`}
           </p>
           <Link
-            href={journeyHref(journey)}
+            href={tripHref(journey, lastTrip())}
             className="btn btn-main mt-4 min-h-12 w-full"
           >
             Open my journey

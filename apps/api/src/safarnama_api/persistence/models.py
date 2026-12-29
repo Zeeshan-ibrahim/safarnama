@@ -460,3 +460,25 @@ class PlacePicture(Base):
     uploader: Mapped[str] = mapped_column(String(80), nullable=False)  # name at the time
     uploader_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("reviewers.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class Trip(Base):
+    """A journey in someone's account. Only its stops and choices count: routes, times and
+    warnings are worked out again every time it is opened."""
+
+    __tablename__ = "trips"
+    __table_args__ = (Index("ix_trips_account_id", "account_id", "updated_at"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    account_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("reviewers.id", ondelete="CASCADE"), nullable=False
+    )
+    # False: kept by itself as a recent journey, until newer ones push it out.
+    saved: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    name: Mapped[str | None] = mapped_column(String(80))  # only when someone chose one
+    title: Mapped[str] = mapped_column(String(420), nullable=False)
+    journey: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # What the list shows: the stops' names and a rough line. Never used for planning.
+    preview: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

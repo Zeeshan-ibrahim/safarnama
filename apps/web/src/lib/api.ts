@@ -133,7 +133,7 @@ async function errorCode(response: Response): Promise<string> {
   return `http_${response.status}`;
 }
 
-async function request<T>(
+export async function request<T>(
   path: string,
   init: RequestInit,
   timeoutMs = TIMEOUT_MS,
@@ -144,7 +144,10 @@ async function request<T>(
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (response.ok) return { ok: true, data: (await response.json()) as T };
+    if (response.ok) {
+      const data = response.status === 204 ? undefined : await response.json();
+      return { ok: true, data: data as T };
+    }
     const code = await errorCode(response);
     if (response.status === 404)
       return { ok: false, reason: "not_found", code };

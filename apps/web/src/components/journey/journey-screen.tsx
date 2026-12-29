@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  Bookmark,
+  BookmarkCheck,
   CopyPlus,
   Layers,
   LoaderCircle,
@@ -9,6 +11,7 @@ import {
   Share2,
 } from "lucide-react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type PointerEvent,
@@ -48,13 +51,15 @@ import {
   unanswered,
 } from "@/lib/journey-view";
 import { rememberJourney } from "@/lib/last-journey";
+import type { OpenTrip } from "@/lib/trips";
 import { AddPanel, type Place, type Preview, PreviewPanel } from "./add-panel";
 import { EditPanel, nightsText } from "./edit-panel";
 import { type Actions, Itinerary } from "./itinerary";
 import type { MapMarker } from "./map-canvas";
 import { ItemMarker, StopMarker } from "./markers";
 import { ShareDialog } from "./share-dialog";
-import { UndoToast } from "./undo-toast";
+import { Toast, TOAST_ACTION } from "./toast";
+import { useTrip } from "./use-trip";
 
 const MapCanvas = dynamic(() => import("./map-canvas"), {
   ssr: false,
@@ -82,24 +87,26 @@ interface ScreenProps {
   shared?: boolean;
   /** The number of a stop to open first, for links from other pages. */
   show?: number | null;
+  /** Someone's own journey, and not the example or a shared one. It is kept for them. */
+  own?: boolean;
+  /** Where it is kept in their account, when it already is. */
+  trip?: OpenTrip | null;
+  /** Another page has just changed it, so the trip has to follow. */
+  changed?: boolean;
 }
 
 /** Keeps the last journey that worked on screen when a change can't be worked out. */
 export function JourneyScreen({
   journey,
   problem,
-  own = false,
   ...props
-}: ScreenProps & {
-  journey: Journey | null;
-  problem?: ReactNode;
-  /** Someone's own journey, and not the example. Other pages can then add to it. */
-  own?: boolean;
-}) {
-  const { request } = props;
+}: ScreenProps & { journey: Journey | null; problem?: ReactNode }) {
+  const { request, own, trip } = props;
+  const tripId = trip?.id ?? null;
   useEffect(() => {
-    if (own) rememberJourney(request);
-  }, [own, request]);
+    // Other pages can then add to it.
+    if (own) rememberJourney(request, tripId);
+  }, [own, request, tripId]);
   const [last, setLast] = useState(journey);
   if (
     journey &&
@@ -127,6 +134,9 @@ function Screen({
   request,
   shared = false,
   show = null,
+  own = false,
+  trip: initialTrip = null,
+  changed = false,
   journey,
   failed,
 }: ScreenProps & { journey: Journey; failed: boolean }) {
@@ -154,6 +164,20 @@ function Screen({
   const [preview, setPreview] = useState<Preview | null>(null);
   const [added, setAdded] = useState<Record<string, StopInfo>>({});
   const [sharing, setSharing] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
+  const kept = useTrip({
+    own,
+    initial: initialTrip && {
+      id: initialTrip.id,
+      saved: initialTrip.saved,
+      name: initialTrip.name,
+    },
+    edited: changed,
+    request,
+    journey,
+    ready: !changing && !failed,
+  });
+  const title = kept.trip?.name ?? view.title;
   const href = journeyHref(request);
 
   // Ids count from the start, so they mean something else once the stops change.
@@ -167,9 +191,11 @@ function Screen({
   }
 
   function go(next: Stop[]) {
+    kept.markEdited();
+    setJustSaved(false);
     startChange(() => {
       showStops(next);
-      router.replace(journeyHref({ ...request, stops: next }), {
+      router.replace(kept.hrefFor({ ...request, stops: next }), {
         scroll: false,
       });
     });
@@ -555,7 +581,7 @@ function Screen({
             {/* Only the panel in use has the page's heading. */}
             {mode === "journey" && (
               <h1 tabIndex={-1} className="text-heading outline-none">
-                {view.title}
+                {title}
               </h1>
             )}
             {status}
@@ -577,7 +603,7 @@ function Screen({
                 </p>
               </div>
             ) : (
-              <div className="mt-3 flex gap-2">
+              <div className="mt-3 flex flex-wrap gap-2">
                 <button
                   type="button"
                   onClick={() => setSharing(true)}
@@ -594,6 +620,40 @@ function Screen({
                   <Pencil aria-hidden="true" className="size-5" />
                   Edit
                 </button>
+                {kept.trip?.saved ? (
+                  <Link href="/trips" className="btn btn-quiet">
+                    <BookmarkCheck aria-hidden="true" className="size-5" />
+                    Saved
+                    <span className="sr-only">. Open My trips</span>
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={kept.busy || changing || failed}
+                    onClick={async () => setJustSaved(await kept.save())}
+                    className="btn btn-second"
+                  >
+                    <Bookmark aria-hidden="true" className="size-5" />
+                    Save
+                  </button>
+                )}
+              </div>
+            )}
+            {kept.problem && !shared && (
+              <div role="alert" className="mt-3">
+                <Message tone="alert">
+                  <p>{kept.problem}</p>
+                  {kept.trip?.saved && (
+                    <button
+                      type="button"
+                      disabled={kept.busy}
+                      onClick={kept.save}
+                      className="btn btn-second mt-2"
+                    >
+                      Save my change
+                    </button>
+                  )}
+                </Message>
               </div>
             )}
             {failure}
@@ -747,11 +807,25 @@ function Screen({
         role="status"
         className="pointer-events-none absolute inset-x-3 bottom-4 z-30 flex justify-center md:left-[352px] lg:left-[432px]"
       >
-        {toast && <UndoToast key={change!.id} text={toast} onUndo={undo} />}
+        {justSaved ? (
+          <Toast key="saved" text="This journey is saved.">
+            <Link href="/trips" className={TOAST_ACTION}>
+              My trips
+            </Link>
+          </Toast>
+        ) : (
+          toast && (
+            <Toast key={change!.id} text={toast}>
+              <button type="button" onClick={undo} className={TOAST_ACTION}>
+                Undo
+              </button>
+            </Toast>
+          )
+        )}
       </div>
       {sharing && (
         <ShareDialog
-          title={view.title}
+          title={title}
           href={`${href}&shared=1`}
           onClose={() => setSharing(false)}
         />

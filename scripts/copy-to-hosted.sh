@@ -20,7 +20,7 @@ if [[ $used != 0 ]]; then
 fi
 
 # Sign-in sessions are left out, so everyone signs in again.
-tables=(import_batches data_sources regions tags places place_tags seasonal_windows route_stops drives reviewers reviews data_changes place_pictures)
+tables=(import_batches data_sources regions tags places place_tags seasonal_windows route_stops drives reviewers reviews data_changes place_pictures trips)
 echo "copying ${#tables[@]} tables"
 local_db pg_dump --data-only --no-owner --no-privileges "${tables[@]/#/--table=public.}" |
   hosted --single-transaction -o /dev/null
