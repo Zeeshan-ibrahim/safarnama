@@ -11,6 +11,7 @@ import { beforeEach, vi } from "vitest";
 import { testJourney } from "@/journey-test-data";
 import type { Journey, JourneyRequest } from "@/lib/journey";
 import { parseJourney } from "@/lib/journey";
+import { forgetJourney, lastJourney } from "@/lib/last-journey";
 import { JourneyScreen } from "./journey-screen";
 import type { MapCanvasProps } from "./map-canvas";
 
@@ -55,6 +56,32 @@ async function open(journey = testJourney()) {
 const pressed = (element: HTMLElement) => element.getAttribute("aria-pressed");
 
 describe("JourneyScreen", () => {
+  it("opens the stop that a link asks for", async () => {
+    const journey = testJourney();
+    render(
+      <JourneyScreen
+        request={requestFor(journey)}
+        journey={journey}
+        show={1}
+      />,
+    );
+    const marker = await screen.findByRole("button", { name: "Stop 1: Beta" });
+    expect(pressed(marker)).toBe("true");
+    expect(map.focus?.id).toBe("stop-1");
+  });
+
+  it("remembers someone's own journey, but not the example or a shared one", () => {
+    forgetJourney();
+    const journey = testJourney();
+    const request = requestFor(journey);
+    const { rerender } = render(
+      <JourneyScreen request={request} journey={journey} shared />,
+    );
+    expect(lastJourney()).toBeNull();
+    rerender(<JourneyScreen request={request} journey={journey} own />);
+    expect(lastJourney()).toEqual(request);
+  });
+
   it("opens a stop's details in the itinerary when its marker is clicked", async () => {
     const { onMap, list } = await open();
     expect(list.queryByText("Places to stay nearby")).toBeNull();

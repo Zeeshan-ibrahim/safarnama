@@ -26,6 +26,7 @@ import {
   reviewBody,
   type ReviewItem,
 } from "./review";
+import { JOURNEY_COOKIE } from "./last-journey";
 
 const COOKIE = "session";
 
@@ -228,5 +229,8 @@ export async function endSession(): Promise<void> {
   } catch {
     // Still forget the session in this browser. It expires on its own.
   }
-  (await cookies()).delete(COOKIE);
+  const jar = await cookies();
+  jar.delete(COOKIE);
+  // The next person on this device shouldn't see where this one was going.
+  jar.delete(JOURNEY_COOKIE);
 }

@@ -115,6 +115,8 @@ export default async function JourneyPage({ searchParams }: Props) {
       request={request}
       journey={result.ok ? result.data : null}
       shared={isShared(params)}
+      own={!isShared(params) && params.stop !== undefined}
+      show={/^\d$/.test(String(params.show)) ? Number(params.show) : null}
       problem={
         <Problem
           title="We can't plan this journey right now"

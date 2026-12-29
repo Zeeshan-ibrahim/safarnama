@@ -103,6 +103,12 @@ const PROBLEMS: Record<LegReason, string> = {
   routing_unavailable: "We can't work out this drive right now.",
 };
 
+export const lonLat = (l: LatLon): LonLat => [l.lon, l.lat];
+
+/** The routing service gave no answer, which is not the same as there being no road. */
+export const unanswered = (journey: Journey) =>
+  journey.legs.some((leg) => leg.reason === "routing_unavailable");
+
 export const ownerOf = (id: string) => id.split("/", 1)[0]!;
 
 /** OpenStreetMap puts several values in one field with semicolons. */
@@ -343,7 +349,6 @@ export function legItems(leg: LegView): Item[] {
 
 /** What the map should bring into view for a selection. */
 export function focusPoints(view: JourneyView, id: string): LonLat[] {
-  const lonLat = (l: LatLon): LonLat => [l.lon, l.lat];
   const stop = view.stops.find((s) => s.id === id);
   if (stop) {
     return [stop, ...stop.sights, ...stop.stays].map((s) => lonLat(s.location));
@@ -438,7 +443,10 @@ export function effectOf(
   ].filter(Boolean);
   const old = new Set(before.alerts.map((a) => a.text));
   return {
-    detail: near(kindOf(stop), `between ${from?.name} and ${to?.name}`),
+    detail: near(
+      kindOf(stop),
+      to ? `between ${from?.name} and ${to.name}` : `after ${from?.name}`,
+    ),
     title: !known
       ? null
       : adds.length > 0

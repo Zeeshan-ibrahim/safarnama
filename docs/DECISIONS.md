@@ -2,6 +2,15 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## 2026-12-29: Adding places while browsing
+- **Status:** proposed. **Owner:** product owner.
+- **Decision:**
+  - The browser remembers the last journey someone had open, as an address in a cookie for 60 days. Signing out deletes it. The example and shared journeys are not remembered.
+  - "Add to my journey" offers two positions: where the stop adds the least driving, and after the destination as a new last stop. Each one shows what it adds. The first is chosen at the start, because it keeps the destination.
+  - A place without a known road can't be added.
+  - The design's "as a day out" choice is left out, because journeys have no day trips yet. That belongs with the day-by-day plan in Milestone 6.
+  - A destination page shows its attractions as a list and a map with one selection. Fictional places are never put on the map.
+
 ## Planning and exploring need an account: 29 December 2026
 - **Status:** asked for by the owner. The details below are proposed. **Owner:** product owner. Replaces the earlier rule that planning needs no account.
 - **Behind sign-in, for any role:** `/plan`, `/journey`, `/explore`, each destination page, and the place search and stop preview they use. After signing in, people return to the page they wanted.

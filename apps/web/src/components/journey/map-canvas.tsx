@@ -45,6 +45,8 @@ export interface MapCanvasProps {
   dimmed?: boolean;
   /** A picture of the journey: no moving, no buttons, and turned to fit a wide space. */
   still?: { bearing: number };
+  /** On a page that scrolls, so the map must not catch the scrolling. */
+  inPage?: boolean;
   onError: () => void;
 }
 
@@ -180,8 +182,9 @@ export default function MapCanvas(props: MapCanvasProps) {
         bounds: boundsOf(latest.current.markers.map((m) => m.position)),
         fitBoundsOptions: latest.current.still
           ? { padding: STILL_PADDING, ...latest.current.still }
-          : { padding: PADDING },
+          : { padding: PADDING, maxZoom: 13 },
         interactive: !latest.current.still,
+        cooperativeGestures: latest.current.inPage ?? false,
         attributionControl: { compact: false },
         dragRotate: false,
         pitchWithRotate: false,

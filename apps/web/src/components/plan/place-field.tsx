@@ -108,6 +108,8 @@ export function PlaceField({
       event.preventDefault();
       choose(options[active]);
     } else if (event.key === "Escape") {
+      // Closes the list only, and not a dialog around it.
+      event.preventDefault();
       setOpen(false);
     }
   }

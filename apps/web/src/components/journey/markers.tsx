@@ -41,6 +41,7 @@ const TONES = {
   lake: { edge: "fill-page stroke-lake", icon: "text-lake" },
   alert: { edge: "fill-page stroke-alert", icon: "text-alert" },
   seen: { edge: "fill-pine-tint stroke-pine", icon: "text-pine" },
+  here: { edge: "fill-pine stroke-pine", icon: "text-page" },
   selected: { edge: "fill-selected stroke-selected", icon: "text-on-selected" },
 };
 
@@ -229,10 +230,17 @@ export function StopMarker({
 
 export function ItemMarker({
   item,
+  named = false,
+  side = "right",
   onSelect,
   onHover,
   ...state
-}: MarkerProps & { item: Item }) {
+}: MarkerProps & {
+  item: Item;
+  /** Show the name all the time, for maps with few places. */
+  named?: boolean;
+  side?: keyof typeof SIDES;
+}) {
   return (
     <button
       type="button"
@@ -243,11 +251,23 @@ export function ItemMarker({
       className={MARKER}
     >
       <ItemStone item={item} {...state} />
-      {(state.selected || state.hovered || item.kind === "pass") && (
-        <span className={`${NAME} ${SIDES.right} font-medium`}>
+      {(named || state.selected || state.hovered || item.kind === "pass") && (
+        <span className={`${NAME} ${SIDES[side]} font-medium`}>
           {item.name}
         </span>
       )}
     </button>
+  );
+}
+
+/** The place a map is about. There is nothing to open, so it isn't a button. */
+export function HereMarker({ name }: { name: string }) {
+  return (
+    <div className="pointer-events-none relative">
+      <IconStone Icon={Building2} tone="here" className="h-10 w-8" />
+      <span className={`${NAME} ${SIDES.left} text-base font-bold`}>
+        {name}
+      </span>
+    </div>
   );
 }

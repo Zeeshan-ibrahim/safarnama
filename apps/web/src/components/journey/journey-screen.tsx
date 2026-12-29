@@ -28,7 +28,6 @@ import {
   type Journey,
   journeyHref,
   type JourneyRequest,
-  type LonLat,
   type Stop,
   type StopInfo,
 } from "@/lib/journey";
@@ -40,12 +39,15 @@ import {
   type ItemKind,
   KIND_LABELS,
   legItems,
+  lonLat,
   ownerOf,
   stopLooks,
   stopName,
   summaryOf,
   toView,
+  unanswered,
 } from "@/lib/journey-view";
+import { rememberJourney } from "@/lib/last-journey";
 import { AddPanel, type Place, type Preview, PreviewPanel } from "./add-panel";
 import { EditPanel, nightsText } from "./edit-panel";
 import { type Actions, Itinerary } from "./itinerary";
@@ -73,24 +75,31 @@ const SHEETS = {
 type Sheet = keyof typeof SHEETS;
 const ORDER: Sheet[] = ["peek", "half", "full"];
 
-const lonLat = (l: { lat: number; lon: number }): LonLat => [l.lon, l.lat];
-
-const unanswered = (journey: Journey) =>
-  journey.legs.some((leg) => leg.reason === "routing_unavailable");
-
 interface ScreenProps {
   /** What the address asks for. The address is the only place a journey is kept. */
   request: JourneyRequest;
   /** Opened from a shared link: for reading, until someone makes a copy. */
   shared?: boolean;
+  /** The number of a stop to open first, for links from other pages. */
+  show?: number | null;
 }
 
 /** Keeps the last journey that worked on screen when a change can't be worked out. */
 export function JourneyScreen({
   journey,
   problem,
+  own = false,
   ...props
-}: ScreenProps & { journey: Journey | null; problem?: ReactNode }) {
+}: ScreenProps & {
+  journey: Journey | null;
+  problem?: ReactNode;
+  /** Someone's own journey, and not the example. Other pages can then add to it. */
+  own?: boolean;
+}) {
+  const { request } = props;
+  useEffect(() => {
+    if (own) rememberJourney(request);
+  }, [own, request]);
   const [last, setLast] = useState(journey);
   if (
     journey &&
@@ -117,12 +126,15 @@ type Mode = "journey" | "edit" | "add" | "preview";
 function Screen({
   request,
   shared = false,
+  show = null,
   journey,
   failed,
 }: ScreenProps & { journey: Journey; failed: boolean }) {
   const view = useMemo(() => toView(journey), [journey]);
   // One selection for the map and the itinerary. Neither keeps its own.
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(
+    show !== null && journey.stops[show] ? `stop-${show}` : null,
+  );
   const [hovered, setHovered] = useState<string | null>(null);
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const [hidden, setHidden] = useState<ReadonlySet<ItemKind>>(new Set());

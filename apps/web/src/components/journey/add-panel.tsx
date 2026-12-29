@@ -127,6 +127,37 @@ export function AddPanel({
   );
 }
 
+/** What a new stop does to the journey, with its warnings. */
+export function Effect({
+  effect,
+  place,
+}: {
+  effect: ReturnType<typeof effectOf>;
+  place: string;
+}) {
+  return (
+    <>
+      {effect.totals ? (
+        <div className="bg-panel rounded-lg p-4">
+          {effect.title && <p className="text-subheading">{effect.title}</p>}
+          <p className="text-muted mt-1 text-sm">{effect.totals}</p>
+        </div>
+      ) : (
+        <Message tone="alert">
+          {effect.noRoad
+            ? `We don't know a road to ${place}, so we can't add it.`
+            : "Part of this journey has no road that we know, so there are no totals."}
+        </Message>
+      )}
+      {effect.alerts.map((text) => (
+        <Message key={text} tone="alert">
+          {text}
+        </Message>
+      ))}
+    </>
+  );
+}
+
 export interface Preview {
   place: Place;
   /** Null while it is being worked out. */
@@ -184,24 +215,7 @@ export function PreviewPanel({
             We couldn&apos;t work out the new route.
           </Message>
         )}
-        {effect?.totals && (
-          <div className="bg-panel rounded-lg p-4">
-            {effect.title && <p className="text-subheading">{effect.title}</p>}
-            <p className="text-muted mt-1 text-sm">{effect.totals}</p>
-          </div>
-        )}
-        {effect && !effect.totals && (
-          <Message tone="alert">
-            {effect.noRoad
-              ? `We don't know a road to ${place.name}, so we can't add it.`
-              : "Part of this journey has no road that we know, so there are no totals."}
-          </Message>
-        )}
-        {effect?.alerts.map((text) => (
-          <Message key={text} tone="alert">
-            {text}
-          </Message>
-        ))}
+        {effect && <Effect effect={effect} place={place.name} />}
       </div>
       {effect && !effect.noRoad && (
         <>

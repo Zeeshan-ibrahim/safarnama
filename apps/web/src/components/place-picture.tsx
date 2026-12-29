@@ -63,21 +63,26 @@ export function Gallery({ pictures }: { pictures: Picture[] }) {
         sizes="(min-width: 50rem) 48rem, 92vw"
         className="aspect-[8/5] w-full rounded-2xl"
       />
-      {others.length > 0 && (
-        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {others.map((picture) => (
-            <li key={picture.small}>
-              <a href={picture.large} className="block">
-                <Photo
-                  picture={picture}
-                  sizes="(min-width: 50rem) 16rem, 45vw"
-                  className="aspect-[8/5] w-full rounded-lg"
-                />
-              </a>
-            </li>
-          ))}
-        </ul>
-      )}
+      <PhotoGrid pictures={others} />
     </div>
+  );
+}
+
+export function PhotoGrid({ pictures }: { pictures: Picture[] }) {
+  if (pictures.length === 0) return null;
+  return (
+    <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {pictures.map((picture) => (
+        <li key={picture.small}>
+          <a href={picture.large} className="block">
+            <Photo
+              picture={picture}
+              sizes="(min-width: 50rem) 22rem, 45vw"
+              className="aspect-[8/5] w-full rounded-lg"
+            />
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -14,7 +14,7 @@
 | 2. Place data | 39 real places in the north | Done |
 | 3. Place search | Search behind the scenes | Done |
 | 4. Browse places | Screens to search and view places | Done |
-| **5. See your journey** | **Your road trip on a map** | **In progress: 6 of 8 tasks done** |
+| **5. See your journey** | **Your road trip on a map** | **In progress: 7 of 8 tasks done** |
 | 6. Days and budget | A day-by-day plan with costs | Not started |
 | 7. Stay and save | Hotels, accounts and saved trips | Accounts done early. The rest is not started |
 | Later | Trip photos, sharing and public journeys | Not started |
@@ -29,6 +29,7 @@
 - **The journey map.** Your route on a map beside an itinerary. Clicking a stop in either one opens it in both.
 - **Plan your own trip.** The landing page and four short questions lead to a journey, with overnight stops chosen for you.
 - **Shape and share it.** Add a stop and see what it does to the drive first. Move stops, choose nights, undo a change, and send the trip by link or WhatsApp.
+- **Add places while browsing.** Each place has an "Add to my journey" button that shows where it fits and what it adds to the drive. Each destination page now has a map linked to its list of attractions.
 - **A review page for our team.** Someone can confirm or correct places, drive times and stops, and the app uses their answers. They can also add new places and drives, edit names and types, and hide places. The code is ready to go online: see the [hosting plan](plans/hosting.md).
 - **Photos of places.** Our team can upload its own photos, and travellers see them on Explore, the landing page and each place. It needs a Cloudinary account to switch on.
 - **Accounts.** People can ask for an account and an admin approves them. Admins look after users and reviewers on the Team page, and one superadmin also looks after admins. Planning and exploring need an account; the landing page and shared journeys are public. Saving journeys to an account comes later.
@@ -43,12 +44,12 @@
 | 4. Show the journey on a map, linked to an itinerary panel | Done, ready for owner review |
 | 5. Ask simple questions to start a trip | Done, ready for owner review |
 | 6. Add, remove and reorder stops, and choose nights | Done, ready for owner review |
-| 7. Add places to a journey while browsing | Next |
-| 8. Final testing and polish | To do |
+| 7. Add places to a journey while browsing | Done, ready for owner review |
+| 8. Final testing and polish | Next |
 
 **New designs:** we are now building from the supplied screens. The foundations are done: colours, fonts, logo, icons, map style, illustrations and controls.
 
-**Next is task 7:** an "Add to my journey" button on the Explore pages.
+**Next is task 8:** final testing, an accessibility check, and turning the GitHub checks back on.
 
 The first route we are perfecting is Lahore, Islamabad, Naran, Hunza.
 
