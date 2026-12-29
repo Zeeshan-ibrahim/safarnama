@@ -1,0 +1,32 @@
+# Sample trips for `make route-report`. Real places come from data/curated/staging by slug.
+# The points below are only used in the report. They are not part of the place catalogue.
+points:
+  lahore:
+    name: Lahore
+    lat: 31.549722
+    lon: 74.343611
+    source: https://www.wikidata.org/wiki/Q11739
+  islamabad:
+    name: Islamabad
+    lat: 33.698889
+    lon: 73.036944
+    source: https://www.wikidata.org/wiki/Q1362
+  # Test points, not places: chosen because no route should be found.
+  test-arabian-sea:
+    name: "Test point: Arabian Sea"
+    lat: 23.5
+    lon: 64.5
+    source: null
+  test-karakoram:
+    name: "Test point: high Karakoram"
+    lat: 35.88
+    lon: 76.51
+    source: null
+
+# Journeys checked as a whole, in order.
+journeys:
+  - [lahore, islamabad, naran, karimabad]
+  - [islamabad, skardu]
+  - [karimabad, khunjerab-pass]
+  - [islamabad, test-arabian-sea]
+  - [islamabad, test-karakoram]

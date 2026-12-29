@@ -5,7 +5,12 @@ LOCAL_DATABASE_URL ?= postgresql://safarnama:safarnama_dev@127.0.0.1:5433/safarn
 
 DATA_FILES ?= ../../data/fixtures/synthetic/*.yaml ../../data/curated/staging/*.yaml
 
-.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load dev-api dev-web lint format typecheck test test-integration check
+# Written by `make routing-setup`: the date of the map data in use.
+-include .routing/map.env
+LOCAL_ROUTING_URL ?= http://127.0.0.1:8002
+ROUTING_ENV = SAFARNAMA_ROUTING_URL=$(LOCAL_ROUTING_URL) $(if $(ROUTING_MAP_DATE),SAFARNAMA_ROUTING_MAP_DATE=$(ROUTING_MAP_DATE))
+
+.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report dev-api dev-web lint format typecheck test test-integration test-routing check
 
 help: ## List available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-18s %s\n", $$1, $$2}'
@@ -21,7 +26,8 @@ db-down: ## Stop local PostGIS (keeps data)
 	docker compose stop db
 
 db-reset: ## DESTRUCTIVE: delete the local PostGIS container and its data volume
-	docker compose down -v
+	docker compose rm -sf db
+	docker volume rm safarnama_pgdata
 
 db-migrate: ## Apply Alembic migrations to the local database
 	cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run alembic upgrade head
@@ -35,8 +41,22 @@ data-verify: ## Re-check real places' names/coordinates against Wikidata (networ
 data-load: ## Validate, then load import files into the local database
 	cd $(API) && uv run safarnama-data load --database-url $(LOCAL_DATABASE_URL) $(DATA_FILES)
 
+routing-setup: ## Download the Pakistan map and build the local road network (Docker)
+	./scripts/routing-download.sh
+	docker compose --profile routing up -d --wait --force-recreate valhalla
+
+routing-up: ## Start the local routing engine
+	docker compose --profile routing up -d --wait valhalla
+
+routing-down: ## Stop the local routing engine (keeps the road network)
+	docker compose --profile routing stop valhalla
+
+route-report: ## Calculate the sample drives and write docs/reports/route-report.md
+	mkdir -p docs/reports
+	cd $(API) && $(ROUTING_ENV) uv run safarnama-route-report --config ../../data/routing/report.yaml --output ../../docs/reports/route-report.md ../../data/curated/staging/*.yaml
+
 dev-api: ## Run the API with reload on http://127.0.0.1:8000
-	cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000
+	cd $(API) && $(ROUTING_ENV) SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000
 
 dev-web: ## Run the web app on http://localhost:3000
 	pnpm dev
@@ -59,6 +79,9 @@ test: ## Unit tests (no database needed)
 
 test-integration: ## API tests against local PostGIS (run `make db-up` first)
 	cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run pytest -m integration
+
+test-routing: ## Tests against the local routing engine (run `make routing-up` first)
+	cd $(API) && $(ROUTING_ENV) uv run pytest -m routing
 
 check: ## Everything CI runs, except integration tests and the build
 	pnpm format:check

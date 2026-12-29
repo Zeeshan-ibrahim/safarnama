@@ -21,6 +21,9 @@ next-env.d.ts
 npm-debug.log*
 pnpm-debug.log*
 
+# Local routing engine: map download and generated road network
+.routing/
+
 # Python
 __pycache__/
 *.py[cod]

@@ -4,6 +4,8 @@
 Build a Pakistan-first domestic travel planning product. The MVP helps travellers discover destinations, generate feasible editable day-by-day itineraries, understand routes, and estimate costs transparently. Planning first; marketplace and bookings later.
 
 ## Read before coding
+Start with `docs/00_Product_Foundation.md`: the product vision, principles and current milestone plan. Check every milestone against it.
+
 Read the business concept, PRD, core travel planning logic, technical architecture, and MVP roadmap in `docs/`. Expected filenames include:
 - `01_Business_Concept_and_Opportunity.docx`
 - `04_Product_Requirements_Document.docx`
@@ -15,7 +17,7 @@ If names or paths differ, locate the equivalents and update these references.
 ## Product boundaries
 MVP: destination discovery, trip inputs, itinerary preview, route feasibility, itemized indicative budget, manual editing, and saved trips as specified by the PRD.
 Not MVP unless explicitly approved: provider marketplace, instant booking, payments, full hotel inventory, native apps, international travel.
-The pilot destination cluster is NOT yet selected. Do not assume Hunza, Skardu, or Naran/Kaghan has won.
+The first route to perfect is Lahore → Islamabad → Naran → Hunza. This does not make any region's data verified or supported: `coverage_status` changes only when the owner says so.
 
 ## Travel-domain invariants
 - Structured sourced data is authoritative for distances, travel times, prices, hours, seasonal access, road conditions, and closures.
@@ -27,7 +29,7 @@ The pilot destination cluster is NOT yet selected. Do not assume Hunza, Skardu, 
 - If data coverage is insufficient, say so; never fabricate a complete itinerary.
 
 ## Proposed stack
-Next.js + TypeScript; FastAPI + Python; PostgreSQL + PostGIS; Redis + worker; provider-agnostic LLM adapter; maps provider still to be evaluated (Google Maps vs Mapbox); S3-compatible storage if needed. Inspect the actual repository and follow existing conventions. Do not add infrastructure prematurely.
+Next.js + TypeScript; FastAPI + Python; PostgreSQL + PostGIS; Redis + worker; provider-agnostic LLM adapter; MapLibre + OpenFreeMap for the map and Valhalla for routing, each behind a replaceable adapter; S3-compatible storage if needed. Inspect the actual repository and follow existing conventions. Do not add infrastructure prematurely.
 
 ## Workflow
 1. Inspect code, tests, docs, and repo conventions.

@@ -1,7 +1,7 @@
 # Open questions — do not silently assume
 
 ## Product
-1. Which pilot cluster: Hunza–Gilgit, Skardu–Shigar–Khaplu, Naran–Kaghan, or another?
+1. ~~Which pilot cluster?~~ Decided 29 December 2026: the first route is Lahore, Islamabad, Naran, Hunza.
 2. Exact dates, approximate month/season, or both?
 3. Anonymous draft first, login only to save/share?
 4. How should total-group vs per-person budget and inclusions be captured?
@@ -9,7 +9,7 @@
 6. Minimum source quality and freshness standards for routes, costs, seasonality, and attractions?
 
 ## Data/integrations
-7. Google Maps vs Mapbox for Pakistan coverage, cost, accuracy, and licensing?
+7. ~~Google Maps vs Mapbox?~~ Decided 29 December 2026: MapLibre with OpenFreeMap, and Valhalla. Accuracy in mountain areas still needs local checks.
 8. Which trusted sources/local partners verify destination and road data?
 9. How will fuel, stays, tolls, tickets, and activity costs be refreshed?
 10. Which LLM provider is approved and what data may be sent?
