@@ -3,12 +3,10 @@ import { Plus } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { Notice, ServiceUnavailable } from "@/components/notice";
-import { ReviewerBar } from "@/components/reviewer-bar";
 import { ReviewList } from "@/components/review-list";
 import type { SearchParams } from "@/lib/filters";
 import { listHref, type ReviewItem, STOP_KINDS, TABS } from "@/lib/review";
 import {
-  getAccount,
   getReviewItems,
   getReviewStops,
   requireAccess,
@@ -94,10 +92,7 @@ export default async function ReviewPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const [result, reviewer] = await Promise.all([
-    getReviewItems(),
-    getAccount(),
-  ]);
+  const result = await getReviewItems();
   if (!result.ok) {
     requireAccess(result);
     return <ServiceUnavailable failure={result} />;
@@ -112,7 +107,6 @@ export default async function ReviewPage({
   const kind = first(params.kind) in STOP_KINDS ? first(params.kind) : "fuel";
   return (
     <>
-      {reviewer.ok && <ReviewerBar account={reviewer.data} />}
       <h1 className="text-title">Check our travel data</h1>
       <p className="text-muted mt-2 max-w-2xl">
         Pick something, check it, and confirm or correct it. What you confirm is

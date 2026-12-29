@@ -35,7 +35,7 @@ export default async function RootLayout({
         </a>
         <SiteHeader
           signedIn={signedIn}
-          role={account.ok ? account.data.role : null}
+          account={account.ok ? account.data : null}
         />
         <main
           id="main"

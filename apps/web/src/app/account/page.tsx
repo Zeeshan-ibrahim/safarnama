@@ -1,14 +1,34 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { ServiceUnavailable } from "@/components/notice";
-import { isAdmin, isStaff, ROLES } from "@/lib/account";
+import { isStaff, ROLES } from "@/lib/account";
 import { getAccount, requireAccess } from "@/lib/review-server";
 import { signOut } from "./actions";
 
 export const metadata: Metadata = {
-  title: "Your account",
+  title: "Account",
   robots: { index: false },
 };
+
+function Row({
+  title,
+  text,
+  children,
+}: {
+  title: string;
+  text: string;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="border-line flex items-center justify-between gap-4 border-t py-4">
+      <div className="min-w-0">
+        <h3 className="font-semibold">{title}</h3>
+        <p className="text-muted text-sm break-words">{text}</p>
+      </div>
+      {children}
+    </div>
+  );
+}
 
 export default async function AccountPage() {
   const result = await getAccount();
@@ -23,47 +43,45 @@ export default async function AccountPage() {
   }
   const { name, email, role } = result.data;
   return (
-    <div className="max-w-xl">
-      <h1 className="text-title">Your account</h1>
-      <dl className="border-line mt-6 grid grid-cols-[6rem_1fr] gap-x-4 gap-y-3 border-y py-5">
-        <dt className="font-medium">Name</dt>
-        <dd className="break-words">{name}</dd>
-        <dt className="font-medium">Email</dt>
-        <dd className="break-words">{email}</dd>
-        {role !== "user" && (
-          <>
-            <dt className="font-medium">Role</dt>
-            <dd>{ROLES[role].label}</dd>
-          </>
-        )}
-      </dl>
-      <p className="mt-5">
-        Journeys aren&apos;t saved to your account yet. To keep one, use Share
-        and save the link.
-      </p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <Link href="/plan" className="btn btn-main">
-          Plan a journey
-        </Link>
-        <Link href="/explore" className="btn btn-second">
-          Explore
-        </Link>
+    <div className="mx-auto max-w-3xl">
+      <h1 className="text-title">Account</h1>
+      <section aria-labelledby="you" className="mt-8">
+        <h2 id="you" className="text-heading mb-3">
+          You
+        </h2>
+        <Row title="Name" text={name} />
+        <Row title="Email" text={email} />
         {isStaff(role) && (
-          <Link href="/review" className="btn btn-second">
-            Travel data
-          </Link>
+          <Row
+            title="Role"
+            text={`${ROLES[role].label}. ${ROLES[role].can}.`}
+          />
         )}
-        {isAdmin(role) && (
-          <Link href="/review/team" className="btn btn-second">
-            Team
-          </Link>
-        )}
-        <form action={signOut}>
-          <button type="submit" className="btn btn-second">
-            Sign out
-          </button>
-        </form>
-      </div>
+        <Row
+          title="Password"
+          text={
+            role === "superadmin"
+              ? "To change it, run the superadmin command again for a new link."
+              : "To change it, ask an admin for a new link."
+          }
+        />
+        <Row title="Sign out" text="On this device">
+          <form action={signOut} className="shrink-0">
+            <button type="submit" className="btn btn-second">
+              Sign out
+            </button>
+          </form>
+        </Row>
+      </section>
+      <section aria-labelledby="journeys" className="mt-10">
+        <h2 id="journeys" className="text-heading mb-3">
+          Journeys
+        </h2>
+        <Row
+          title="Keeping a journey"
+          text="Journeys aren't saved to your account yet. Open Share on a journey and save its link."
+        />
+      </section>
     </div>
   );
 }

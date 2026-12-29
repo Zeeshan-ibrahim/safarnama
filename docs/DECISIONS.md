@@ -8,7 +8,7 @@ Add newest accepted decisions at the top with date, status, context, decision, c
 - **Public:** the landing page, signing in and signing up.
 - **Shared links stay public, for reading.** The share box promises that. Making a copy or changing anything needs an account. The landing page's example opens the same way.
 - **Two home pages at `/`:** visitors see what Safarnama does and how to join. People who are signed in see "Where are you going?".
-- **Navigation:** one header for everyone. Users see Plan a journey, Explore and Account. Reviewers also see Travel data, and admins and the superadmin also see Team. On phones and tablets those two are on the account page. Everyone starts on the home page after signing in.
+- **Navigation:** one header for everyone. Users see Plan a journey, Explore and a menu under their name with Account and Sign out. Reviewers also see Travel data, and admins and the superadmin also see Team. On phones everything is in one menu. The account page follows T16, with only the parts that work today. Everyone starts on the home page after signing in.
 - **Limits:** the web app enforces this. The API's own place and journey addresses still answer anyone who knows them. They hold no personal data.
 - **Cost:** a new visitor can't try planning until an admin approves them.
 

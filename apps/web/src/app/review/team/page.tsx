@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { ServiceUnavailable } from "@/components/notice";
-import { ReviewerBar } from "@/components/reviewer-bar";
 import { Team } from "@/components/team/team";
 import { rolesToGive } from "@/lib/account";
 import { getAccount, getTeam, requireAccess } from "@/lib/review-server";
@@ -23,7 +22,6 @@ export default async function TeamPage() {
   if (!people.ok || !account.ok) return null;
   return (
     <>
-      <ReviewerBar account={account.data} />
       <Team
         people={people.data}
         roles={rolesToGive(account.data.role)}
