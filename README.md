@@ -36,6 +36,7 @@ make db-up               # start local PostGIS on 127.0.0.1:5433
 | `make lint` / `make format` / `make typecheck` | ESLint + Ruff / Prettier + Ruff / tsc + mypy |
 | `make test` | Unit tests (no database needed) |
 | `make test-integration` | API tests against local PostGIS (needs `make db-up`) |
+| `make test-routing` | Tests against the local routing engine (needs `make routing-up`) |
 | `make check` | All non-integration CI checks |
 | `make db-down` | Stop the database and keep its data |
 | `make db-reset` | **Destructive:** delete the local database volume |
@@ -51,6 +52,24 @@ make db-up db-migrate data-load
 ```
 
 Then run `make dev-api` and `make dev-web` in two terminals and open http://localhost:3000.
+
+## Routing
+
+Drive times and distances come from [Valhalla](https://github.com/valhalla/valhalla), running locally with OpenStreetMap data (© OpenStreetMap contributors, ODbL).
+
+```bash
+make routing-setup   # first time, or to update the map: 160 MB map, 700 MB image, 1 to 2 minutes to build
+make routing-up      # start it again later
+make route-report    # write docs/reports/route-report.md
+```
+
+To get one route, Lahore to Islamabad:
+
+```bash
+curl -s http://127.0.0.1:8002/route -d '{"locations":[{"lat":31.549722,"lon":74.343611},{"lat":33.698889,"lon":73.036944}],"costing":"auto","directions_type":"none"}'
+```
+
+Drive times are estimates. They ignore traffic, weather, closures and breaks, and nobody has checked them locally.
 
 ## Discovery endpoints
 

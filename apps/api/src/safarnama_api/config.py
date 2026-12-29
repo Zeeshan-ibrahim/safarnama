@@ -1,9 +1,10 @@
 """Application settings, read from environment variables prefixed with SAFARNAMA_."""
 
+from datetime import date
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import Field, PostgresDsn, SecretStr, field_validator
+from pydantic import Field, HttpUrl, PostgresDsn, SecretStr, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
@@ -17,6 +18,13 @@ class Settings(BaseSettings):
     database_connect_timeout_seconds: int = Field(default=3, ge=1, le=30)
     # Fictional fixture records are hidden from the API unless this is switched on.
     include_synthetic_data: bool = False
+    # Local routing engine. Unset means every leg is reported as unavailable.
+    routing_url: HttpUrl | None = None
+    routing_timeout_seconds: float = Field(default=5, gt=0, le=60)
+    # A route that starts or ends further than this from the requested point is rejected.
+    routing_max_road_gap_meters: int = Field(default=1000, ge=0, le=35_000)
+    # Date of the OpenStreetMap data the engine was built from.
+    routing_map_date: date | None = None
     # Comma-separated in the environment, e.g. "http://localhost:3000,http://127.0.0.1:3000".
     cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=list)
 

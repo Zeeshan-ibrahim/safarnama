@@ -20,6 +20,51 @@ services:
       timeout: 5s
       retries: 10
 
+  # Optional routing engine. Start it with `make routing-up`, after `make routing-setup`.
+  valhalla:
+    image: ghcr.io/valhalla/valhalla-scripted:3.9.3
+    profiles: [routing]
+    environment:
+      # Needed for driving on the left.
+      build_admins: "True"
+      # Not used, and would download extra files when the container starts.
+      build_time_zones: "False"
+      use_default_speeds_config: "False"
+      build_elevation: "False"
+      # Rebuild when the map file changes or the last build failed.
+      use_tiles_ignore_pbf: "False"
+    ports:
+      # Bound to localhost only.
+      - "127.0.0.1:${VALHALLA_HOST_PORT:-8002}:8002"
+    volumes:
+      # The road network must stay in a Docker volume: building it in a folder shared
+      # with macOS crashes Valhalla.
+      - valhalla:/custom_files
+      - type: bind
+        source: ./.routing/pakistan.osm.pbf
+        target: /custom_files/pakistan.osm.pbf
+        read_only: true
+        bind:
+          create_host_path: false
+    healthcheck:
+      # Asks for a real route (Lahore to Islamabad): Valhalla also starts on a broken network.
+      test:
+        - CMD
+        - curl
+        - -fsS
+        - -o
+        - /dev/null
+        - -d
+        - '{"locations":[{"lat":31.549722,"lon":74.343611},{"lat":33.698889,"lon":73.036944}],"costing":"auto","directions_type":"none"}'
+        - http://127.0.0.1:8002/route
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      # The first start builds the road network.
+      start_period: 20m
+
 volumes:
   pgdata:
     name: safarnama_pgdata
+  valhalla:
+    name: safarnama_valhalla

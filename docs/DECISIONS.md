@@ -2,6 +2,19 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Product foundation and Milestone 5: 29 December 2026
+- **Status:** accepted. **Owner:** product owner.
+- **Context:** the owner reviewed progress against the original vision. The app was a place catalogue, not yet a journey planner.
+- **Decision:**
+  - [`00_Product_Foundation.md`](00_Product_Foundation.md) is the reference for the product vision.
+  - Milestone 5 is "See your journey": enter a start and destination, see the road trip on a map, and shape it with stops. It replaces the planned integration and QA milestone, and includes that QA work.
+  - The first route to perfect is Lahore, Islamabad, Naran, Hunza.
+  - The map and the itinerary panel share one selected stop. Selecting in either one updates the other.
+  - The map uses MapLibre with OpenFreeMap. Routing uses Valhalla with OpenStreetMap data, run locally.
+- **Consequences:**
+  - Route planning starts before the go/no-go decision. Milestone 5 is the prototype that informs it. Budget and day-by-day planning still wait for that decision.
+  - Choosing a first route does not verify any data. Every region stays `unsupported` until the owner changes it.
+
 ## Milestone 4, discovery screens: 28 December 2026
 - **Status:** milestone start approved by the product owner. The choices below are proposed, awaiting owner review.
 - **Decision:**
