@@ -1,6 +1,6 @@
 """`safarnama-reviewers`: invite, list and disable the people with accounts.
 
-The first admin has to be made here, because only an admin can approve people in the app.
+The superadmin has to be made here, because nobody can give themselves access in the app.
 
 Uses SAFARNAMA_DATABASE_URL, which may be the hosted database.
 """
@@ -16,7 +16,12 @@ from sqlalchemy.orm import Session
 from safarnama_api.config import get_settings
 from safarnama_api.domain.vocabulary import Role, values
 from safarnama_api.persistence.models import Reviewer
-from safarnama_api.review.auth import InvalidReviewerError, disable, invite
+from safarnama_api.review.auth import (
+    InvalidReviewerError,
+    disable,
+    invite,
+    make_superadmin,
+)
 from safarnama_api.review.team import status_of
 
 
@@ -28,7 +33,18 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--name", required=True)
     add.add_argument("--web-url", required=True, help="address of the web app")
     add.add_argument(
-        "--role", choices=values(Role), help="default: keep it, or reviewer for new people"
+        "--role",
+        choices=[role for role in values(Role) if role != Role.SUPERADMIN],
+        help="default: keep it, or reviewer for new people",
+    )
+    top = commands.add_parser(
+        "superadmin", help="make someone the one superadmin, or reset their password"
+    )
+    top.add_argument("--email", required=True)
+    top.add_argument("--name", required=True)
+    top.add_argument("--web-url", required=True, help="address of the web app")
+    top.add_argument(
+        "--replace", action="store_true", help="take over; the superadmin until now becomes admin"
     )
     off = commands.add_parser("disable", help="stop someone signing in; keeps their answers")
     off.add_argument("--email", required=True)
@@ -53,9 +69,15 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _run(session: Session, args: argparse.Namespace) -> int:
-    if args.command == "invite":
-        role = Role(args.role) if args.role else None
-        token = invite(session, email=args.email, name=args.name, now=datetime.now(UTC), role=role)
+    if args.command in ("invite", "superadmin"):
+        now = datetime.now(UTC)
+        if args.command == "invite":
+            role = Role(args.role) if args.role else None
+            token = invite(session, email=args.email, name=args.name, now=now, role=role)
+        else:
+            token = make_superadmin(
+                session, email=args.email, name=args.name, now=now, replace=args.replace
+            )
         print(f"Send this link privately to {args.name}. It works once, for 7 days:")
         # After the #, so browsers never send it to the server or put it in access logs.
         print(f"{args.web_url.rstrip('/')}/review/set-password#{token}")

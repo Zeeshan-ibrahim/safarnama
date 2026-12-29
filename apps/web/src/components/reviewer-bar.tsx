@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { signOut } from "@/app/account/actions";
-import type { Account } from "@/lib/account";
+import { type Account, isAdmin } from "@/lib/account";
 
 export function ReviewerBar({ account }: { account: Account }) {
   return (
@@ -14,7 +14,7 @@ export function ReviewerBar({ account }: { account: Account }) {
       <Link href="/review" className="link">
         Travel data
       </Link>
-      {account.role === "admin" && (
+      {isAdmin(account.role) && (
         <Link href="/review/team" className="link">
           Team
         </Link>

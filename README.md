@@ -32,7 +32,9 @@ make db-up               # start local PostGIS on 127.0.0.1:5433
 | Command | Does |
 |---|---|
 | `make dev-api` | API on http://127.0.0.1:8000 (`/health`, `/health/ready`, `/docs`) |
-| `make reviewer-invite EMAIL=... NAME="..."` | Print a one-time link to join, or to reset a password. Add `ROLE=admin` for the first admin, who can then approve everyone else at `/review/team`. Add `WEB_URL=...` if the web app isn't on port 3000 |
+| `make superadmin EMAIL=... NAME="..."` | Print a one-time link for the one superadmin, or reset their password. `REPLACE=1` hands the role to someone else. Add `WEB_URL=...` if the web app isn't on port 3000 |
+| `make reviewer-list` | List accounts and their roles |
+| `make reviewer-invite EMAIL=... NAME="..."` | Print a one-time link to join, or to reset a password. `ROLE=` can be `user`, `reviewer` or `admin` |
 | `make reviewer-disable EMAIL=...` | Block an account |
 | `make review-backup` | Save review answers and reviewer accounts to `.backups/` (not in Git) |
 | `make dev-web` | Web on http://localhost:3000 |
@@ -90,7 +92,7 @@ These read from the local database, so load it first with `make db-up db-migrate
 | `POST /journeys/suggest` | Overnight stops for a start, a destination and a travel style. Needs `make routing-up` |
 | `POST /journeys/add` | A journey with one more stop, where it adds the least driving. Needs `make routing-up` |
 | `POST /journeys/plan` | Route, suggested breaks and warnings for a journey. Needs `make routing-up` |
-| `/review/*` | Internal: team checks. Off unless `SAFARNAMA_REVIEW_ENABLED=true` (`make dev-api` sets it). Reviewers sign in by invite |
+| `/review/*` | Internal: team checks. Everything except signing up and in needs an account with the right role |
 | `GET /destinations/{slug}` | One destination with its attractions, sources and freshness |
 
 - `month` leaves out destinations stated to be out of season. Destinations with no season data are kept and marked `not_stated`.

@@ -86,8 +86,18 @@ Add newest accepted decisions at the top with date, status, context, decision, c
 - **Status:** the owner asked for sign-up with admin approval, changeable roles, and adding and editing places and routes. The details below are proposed. **Owner:** product owner.
 - **Accounts:**
   - Anyone can ask for an account at `/create-account`. They can't sign in until an admin approves them. Planning still needs no account.
-  - Three roles: user (no access to data), reviewer (checks, adds and edits data) and admin (also approves people and changes roles).
-  - Admins can't change their own account, so there is always one left. The first admin is made with `make reviewer-invite ... ROLE=admin`.
+  - Four roles, asked for by the owner. Every sign-up starts as a user.
+
+    | Role | Can |
+    |---|---|
+    | User | Sign in. No access to our data |
+    | Reviewer | Check, add and edit data |
+    | Admin | Also approve, invite and block users and reviewers, and switch people between those two roles |
+    | Superadmin | Also add, change and block admins. Exactly one account |
+
+  - Only the superadmin can make someone an admin. The superadmin is set with `make superadmin`, never in the app, and the database refuses a second one.
+  - Nobody can change their own account on the Team page.
+  - The sign-in pages are always on. They used to disappear when `SAFARNAMA_REVIEW_ENABLED` was missing, so that setting was removed.
   - Declining a request deletes it. Blocking keeps the account and its answers.
   - No emails are sent. An admin tells people they are approved, and makes a link for a forgotten password.
   - Sign-up says when an email already has an account, as in the T14 design. At most 30 requests an hour are accepted.
@@ -120,7 +130,7 @@ Add newest accepted decisions at the top with date, status, context, decision, c
   - A stop reported as a problem is no longer suggested. A place reported as a problem loses its verified status but stays visible.
   - Google Maps links are refused as a source, because its terms don't allow copying its data.
 - **For task 3:** use `drive_checks` for drive times and jeep warnings before the routing engine's own times.
-- **Limits:** the page is off unless `SAFARNAMA_REVIEW_ENABLED` is set. Region `coverage_status` can't be changed here.
+- **Limits:** region `coverage_status` can't be changed here.
 
 ## Stops along a route: 29 December 2026
 - **Status:** proposed, for owner review.

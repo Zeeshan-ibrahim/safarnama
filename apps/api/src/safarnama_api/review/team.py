@@ -1,7 +1,8 @@
 """What admins do with accounts: approve requests, change roles and block people.
 
-Nobody can change their own account here. So the admin doing it always stays an admin, and
-there is always someone left who can approve people.
+Admins look after users and reviewers. Only the superadmin can add, change or block admins.
+Nobody can change their own account here, and nobody can make a superadmin: that takes the
+`safarnama-reviewers superadmin` command.
 """
 
 from dataclasses import dataclass
@@ -64,6 +65,7 @@ class TeamService:
                 last_sign_in_at=p.last_sign_in_at,
                 created_at=p.created_at,
                 is_you=p.id == self.admin.id,
+                can_change=p.id != self.admin.id and self._may_give(Role(p.role)),
             )
             for p, total in rows
         ]
@@ -72,17 +74,17 @@ class TeamService:
 
     def invite(self, *, email: str, name: str, role: Role) -> str:
         """Adds someone new. Returns the secret for their link."""
+        self._check_role(role)
         cleaned = email.strip().lower()
         if self.session.scalar(select(Reviewer.id).where(Reviewer.email == cleaned)):
             raise NotPossibleError("email_taken")
         return auth.invite(self.session, email=email, name=name, now=self.now, role=role)
 
-    def approve(self, person_id: UUID, role: Role) -> None:
+    def approve(self, person_id: UUID) -> None:
         person = self._person(person_id)
         if status_of(person) is not PersonStatus.WAITING:
             raise NotPossibleError("not_waiting")
         person.pending = False
-        person.role = role
 
     def decline(self, person_id: UUID) -> None:
         """Deletes the request, so we don't keep details of people we turned away."""
@@ -92,6 +94,7 @@ class TeamService:
         self.session.delete(person)
 
     def set_role(self, person_id: UUID, role: Role) -> None:
+        self._check_role(role)
         person = self._person(person_id)
         if person.pending:
             raise NotPossibleError("waiting")
@@ -112,10 +115,21 @@ class TeamService:
             raise NotPossibleError("not_active")
         return auth.new_link(self.session, person, self.now)
 
+    def _may_give(self, role: Role) -> bool:
+        """The same rule for giving a role and for changing someone who has it."""
+        if role is Role.ADMIN:
+            return self.admin.role == Role.SUPERADMIN
+        return role is not Role.SUPERADMIN
+
+    def _check_role(self, role: Role) -> None:
+        if not self._may_give(role):
+            raise NotPossibleError("superadmin_only")
+
     def _person(self, person_id: UUID) -> Reviewer:
         if person_id == self.admin.id:
             raise NotPossibleError("own_account")
         person = self.session.get(Reviewer, person_id, with_for_update=True)
         if person is None:
             raise UnknownPersonError
+        self._check_role(Role(person.role))
         return person

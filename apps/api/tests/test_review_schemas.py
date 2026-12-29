@@ -1,7 +1,6 @@
 """What a reviewer may send. Everything here is made up."""
 
 import pytest
-from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from safarnama_api.review.schemas import ReviewIn, is_google_maps
@@ -55,11 +54,3 @@ def test_incomplete_or_wrong_answers_are_refused(change: dict[str, object], mess
 )
 def test_google_maps_links(url: str, expected: bool) -> None:
     assert is_google_maps(url) is expected
-
-
-def test_review_is_off_by_default(client_without_db: TestClient) -> None:
-    for response in (
-        client_without_db.get("/review/items"),
-        client_without_db.post("/review/item", json=BASE),
-    ):
-        assert (response.status_code, response.json()["detail"]) == (404, "review_disabled")

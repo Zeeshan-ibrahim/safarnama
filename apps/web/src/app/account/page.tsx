@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ServiceUnavailable } from "@/components/notice";
-import { ROLES } from "@/lib/account";
+import { isAdmin, ROLES } from "@/lib/account";
 import { getAccount, requireAccess } from "@/lib/review-server";
 import { signOut } from "./actions";
 
@@ -53,7 +53,7 @@ export default async function AccountPage() {
             Check travel data
           </Link>
         )}
-        {role === "admin" && (
+        {isAdmin(role) && (
           <Link href="/review/team" className="btn btn-second">
             Team
           </Link>

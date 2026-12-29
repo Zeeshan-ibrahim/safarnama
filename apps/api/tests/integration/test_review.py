@@ -90,7 +90,6 @@ def client(engine: Engine, test_db_url: str) -> Iterator[TestClient]:
         environment="test",
         database_url=SecretStr(test_db_url),
         include_synthetic_data=True,
-        review_enabled=True,
     )
     with Session(engine, expire_on_commit=False) as s, s.begin():
         tester = Reviewer(email="tester@example.org", name="Tester", active=True, failed_attempts=0)

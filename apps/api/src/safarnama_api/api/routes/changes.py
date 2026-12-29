@@ -10,7 +10,6 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from safarnama_api.api.routes.review import (
     CurrentReviewer,
     Ref,
-    enabled,
     get_reviewer,
     get_service,
 )
@@ -32,7 +31,7 @@ from safarnama_api.routing.valhalla import ValhallaProvider
 router = APIRouter(
     prefix="/review",
     tags=["changes"],
-    dependencies=[Depends(enabled), Depends(get_reviewer)],
+    dependencies=[Depends(get_reviewer)],
 )
 
 AppSettings = Annotated[Settings, Depends(get_settings)]

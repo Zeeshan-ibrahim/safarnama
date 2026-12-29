@@ -8,13 +8,13 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from safarnama_api.api.routes.review import Db, enabled, get_admin
+from safarnama_api.api.routes.review import Db, get_admin
 from safarnama_api.persistence.models import Reviewer
 from safarnama_api.review.auth import InvalidReviewerError
 from safarnama_api.review.schemas import InviteIn, LinkOut, PersonOut, RoleIn
 from safarnama_api.review.team import NotPossibleError, TeamService, UnknownPersonError
 
-router = APIRouter(prefix="/review/team", tags=["team"], dependencies=[Depends(enabled)])
+router = APIRouter(prefix="/review/team", tags=["team"])
 
 
 def get_team(session: Db, admin: Annotated[Reviewer, Depends(get_admin)]) -> TeamService:
@@ -50,9 +50,10 @@ def invite(team: Team, body: InviteIn) -> LinkOut:
 
 
 @router.post("/{person_id}/approve", status_code=status.HTTP_204_NO_CONTENT)
-def approve(team: Team, person_id: UUID, body: RoleIn) -> None:
+def approve(team: Team, person_id: UUID) -> None:
+    """They start as a user. Change their role afterwards."""
     with _saving(team):
-        team.approve(person_id, body.role)
+        team.approve(person_id)
 
 
 @router.post("/{person_id}/decline", status_code=status.HTTP_204_NO_CONTENT)

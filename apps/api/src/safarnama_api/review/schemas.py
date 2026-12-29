@@ -160,6 +160,7 @@ class PersonOut(BaseModel):
     last_sign_in_at: datetime | None
     created_at: datetime
     is_you: bool
+    can_change: bool  # whether whoever asks may change this account
 
 
 class InviteIn(BaseModel):

@@ -11,7 +11,7 @@ WEB_URL ?= http://localhost:3000
 LOCAL_ROUTING_URL ?= http://127.0.0.1:8002
 ROUTING_ENV = SAFARNAMA_ROUTING_URL=$(LOCAL_ROUTING_URL) $(if $(ROUTING_MAP_DATE),SAFARNAMA_ROUTING_MAP_DATE=$(ROUTING_MAP_DATE))
 
-.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report stops-load stops-report drives-load copy-to-hosted reviewer-invite reviewer-disable review-backup dev-api dev-web lint format typecheck test test-integration test-routing check
+.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report stops-load stops-report drives-load copy-to-hosted superadmin reviewer-list reviewer-invite reviewer-disable review-backup dev-api dev-web lint format typecheck test test-integration test-routing check
 
 help: ## List available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-18s %s\n", $$1, $$2}'
@@ -70,6 +70,12 @@ drives-load: ## Calculate the drives our team checks and store them (needs the r
 copy-to-hosted: ## Copy local data into an empty hosted database (set HOSTED_DATABASE_URL first)
 	./scripts/copy-to-hosted.sh
 
+superadmin: ## Make the one superadmin, or reset their password: make superadmin EMAIL=... NAME="..." [REPLACE=1]
+	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers superadmin --email "$(EMAIL)" --name "$(NAME)" --web-url $(WEB_URL) $(if $(REPLACE),--replace)
+
+reviewer-list: ## List accounts, with their roles
+	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers list
+
 reviewer-invite: ## Invite someone or reset their password: make reviewer-invite EMAIL=... NAME="..." [ROLE=admin]
 	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers invite --email "$(EMAIL)" --name "$(NAME)" --web-url $(WEB_URL) $(if $(ROLE),--role $(ROLE))
 
@@ -84,7 +90,7 @@ review-backup: ## Save the team's reviews, added places and accounts to .backups
 dev-api: ## Run the API with reload on http://127.0.0.1:8000
 	@# The Cloudinary address is a secret, so it is read from the environment or .env, never shown.
 	@export SAFARNAMA_CLOUDINARY_URL="$${SAFARNAMA_CLOUDINARY_URL:-$$(sed -n 's/^SAFARNAMA_CLOUDINARY_URL=//p' .env 2>/dev/null)}"; \
-	cd $(API) && $(ROUTING_ENV) SAFARNAMA_REVIEW_ENABLED=true SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000
+	cd $(API) && $(ROUTING_ENV) SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000
 
 dev-web: ## Run the web app on http://localhost:3000
 	pnpm dev

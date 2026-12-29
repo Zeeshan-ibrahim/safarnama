@@ -5,7 +5,7 @@ import { signIn } from "@/app/account/actions";
 import { SignInForm } from "@/components/account/forms";
 import { Split } from "@/components/account/split";
 import { homeOf } from "@/lib/account";
-import { getAccount, requireAccess } from "@/lib/review-server";
+import { getAccount } from "@/lib/review-server";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -16,7 +16,6 @@ export default async function SignInPage() {
   const account = await getAccount();
   if (account.ok) redirect(homeOf(account.data.role));
   // When the server is down the form still shows, and says so when it is sent.
-  if (account.code === "review_disabled") requireAccess(account);
   return (
     <Split>
       <h1 className="text-title">Sign in</h1>

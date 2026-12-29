@@ -133,6 +133,8 @@ def invite(
     """
     email, name = _clean(email, name)
     reviewer = _find(session, email)
+    if role is Role.SUPERADMIN or (role and reviewer and reviewer.role == Role.SUPERADMIN):
+        raise InvalidReviewerError("only the superadmin command can change who the superadmin is")
     if reviewer is None:
         reviewer = Reviewer(
             email=email, name=name, role=role or Role.REVIEWER, active=True, failed_attempts=0
@@ -143,6 +145,30 @@ def invite(
     if role is not None:
         reviewer.role = role
     return new_link(session, reviewer, now)
+
+
+def make_superadmin(
+    session: Session, *, email: str, name: str, now: datetime, replace: bool = False
+) -> str:
+    """Makes this the one superadmin, or resets their password. Returns the link's secret.
+
+    With `replace`, someone else who is the superadmin becomes an admin.
+    """
+    current = session.scalar(
+        select(Reviewer).where(Reviewer.role == Role.SUPERADMIN).with_for_update()
+    )
+    if current is not None and current.email != email.strip().lower():
+        if not replace:
+            raise InvalidReviewerError(f"{current.email} is already the superadmin")
+        current.role = Role.ADMIN
+        session.flush()  # first, because the database allows only one
+    token = invite(session, email=email, name=name, now=now)
+    reviewer = _find(session, email)
+    if reviewer is None:  # just added
+        raise InvalidReviewerError("the account was not found")
+    reviewer.role = Role.SUPERADMIN
+    session.flush()
+    return token
 
 
 def new_link(session: Session, reviewer: Reviewer, now: datetime) -> str:

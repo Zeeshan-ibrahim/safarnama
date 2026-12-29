@@ -40,9 +40,7 @@ def db(engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def client(db: Session, test_db_url: str) -> Iterator[TestClient]:
-    settings = Settings(
-        environment="test", database_url=SecretStr(test_db_url), review_enabled=True
-    )
+    settings = Settings(environment="test", database_url=SecretStr(test_db_url))
     with make_client(settings) as c:
         yield c
 
@@ -162,6 +160,10 @@ def test_command_line(
         password = str(test_db_url).split(":")[2].split("@")[0]
         assert f":{password}@" not in out
         assert main([*invite, "not-an-email"]) == 1
+        assert main(["superadmin", *invite[1:], EMAIL]) == 0
+        assert main(["superadmin", *invite[1:], "other@example.org"]) == 1
+        assert "already the superadmin" in capsys.readouterr().err
+        assert main(["superadmin", "--replace", *invite[1:], "other@example.org"]) == 0
         assert main(["disable", "--email", EMAIL]) == 0
         assert main(["list"]) == 0
         assert "blocked" in capsys.readouterr().out

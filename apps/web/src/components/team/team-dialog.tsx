@@ -14,11 +14,11 @@ import {
 export type Open =
   { what: "invite"; person?: undefined } | { what: TeamAction; person: Person };
 
-function RoleChoice({ start }: { start: Role }) {
+function RoleChoice({ start, roles }: { start: Role; roles: Role[] }) {
   return (
     <fieldset className="mt-4">
       <legend className="label">What can they do?</legend>
-      {Object.entries(ROLES).map(([role, { label, can }]) => (
+      {roles.map((role) => (
         <label key={role} className="flex min-h-11 items-start gap-3 py-2">
           <input
             type="radio"
@@ -28,8 +28,8 @@ function RoleChoice({ start }: { start: Role }) {
             className="accent-pine mt-0.5 size-5 shrink-0"
           />
           <span>
-            <span className="font-semibold">{label}</span>
-            <span className="text-muted block text-sm">{can}</span>
+            <span className="font-semibold">{ROLES[role].label}</span>
+            <span className="text-muted block text-sm">{ROLES[role].can}</span>
           </span>
         </label>
       ))}
@@ -53,7 +53,7 @@ function wording({ what, person }: Open) {
     case "approve":
       return {
         title: `Approve ${name}?`,
-        text: "They can sign in straight away. We don't send emails, so tell them yourself.",
+        text: "They can sign in straight away, as a user. We don't send emails, so tell them yourself.",
         button: "Approve",
         done: `${name} can sign in now.`,
       };
@@ -99,12 +99,14 @@ function wording({ what, person }: Open) {
 
 export function TeamDialog({
   open,
+  roles,
   change,
   invite,
   onClose,
   onDone,
 }: {
   open: Open;
+  roles: Role[];
   change: (
     id: string,
     action: TeamAction,
@@ -203,10 +205,8 @@ export function TeamDialog({
             </label>
           </>
         )}
-        {what === "invite" && <RoleChoice start="reviewer" />}
-        {(what === "approve" || what === "role") && (
-          <RoleChoice start={person.role} />
-        )}
+        {what === "invite" && <RoleChoice start="reviewer" roles={roles} />}
+        {what === "role" && <RoleChoice start={person.role} roles={roles} />}
         {error && (
           <div role="alert" className="mt-4">
             <Message tone="alert">{error}</Message>

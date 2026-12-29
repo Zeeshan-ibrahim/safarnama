@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import type { Person } from "@/lib/account";
+import { type Person, type Role, rolesToGive } from "@/lib/account";
 import { Team } from "./team";
 
 const person: Person = {
@@ -12,6 +12,7 @@ const person: Person = {
   last_sign_in_at: null,
   created_at: "2026-12-29T00:00:00Z",
   is_you: false,
+  can_change: true,
 };
 const people: Person[] = [
   person,
@@ -22,6 +23,7 @@ const people: Person[] = [
     role: "admin",
     status: "active",
     is_you: true,
+    can_change: false,
   },
   {
     ...person,
@@ -39,26 +41,45 @@ beforeAll(() => {
   };
 });
 
-function setup(result: object = { error: null }) {
+function setup(result: object = { error: null }, own: Role = "admin") {
   const change = vi.fn().mockResolvedValue(result);
   const invite = vi.fn().mockResolvedValue(result);
-  render(<Team people={people} change={change} invite={invite} />);
+  render(
+    <Team
+      people={people}
+      roles={rolesToGive(own)}
+      change={change}
+      invite={invite}
+    />,
+  );
   return { change, invite };
 }
 const press = (name: string) =>
   fireEvent.click(screen.getByRole("button", { name }));
 
 describe("Team", () => {
-  it("approves a request with the role the admin chose", async () => {
+  it("approves a request as a user", async () => {
     const { change } = setup();
     press("Approve: Asker");
-    expect(screen.getByRole("radio", { name: /^User/ })).toBeChecked();
-    fireEvent.click(screen.getByRole("radio", { name: /^Reviewer/ }));
+    expect(screen.queryByRole("radio")).toBeNull();
     press("Approve");
     expect(
       await screen.findByText("Asker can sign in now."),
     ).toBeInTheDocument();
-    expect(change).toHaveBeenCalledWith("1", "approve", "reviewer");
+    expect(change).toHaveBeenCalledWith("1", "approve", undefined);
+  });
+
+  it.each([
+    ["admin", 2],
+    ["superadmin", 3],
+  ] as const)("lets the %s give %i roles", async (own, count) => {
+    const { change } = setup({ error: null }, own);
+    press("Change role: Helper");
+    expect(screen.getAllByRole("radio")).toHaveLength(count);
+    fireEvent.click(screen.getByRole("radio", { name: /^User/ }));
+    press("Save");
+    await screen.findByText("The role of Helper was changed.");
+    expect(change).toHaveBeenCalledWith("3", "role", "user");
   });
 
   it("asks before blocking, and keeps the box open when it fails", async () => {

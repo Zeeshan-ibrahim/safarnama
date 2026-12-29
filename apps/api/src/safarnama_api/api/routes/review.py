@@ -1,8 +1,6 @@
 """Internal endpoints for accounts, and for checking our travel data.
 
-Off unless SAFARNAMA_REVIEW_ENABLED is set.
-
-Everything except signing in needs a session token in the Authorization header.
+Everything except signing up and signing in needs a session token in the Authorization header.
 """
 
 from collections.abc import Iterator
@@ -36,13 +34,7 @@ from safarnama_api.review.service import (
 )
 from safarnama_api.stops.types import StopKind
 
-
-def enabled(settings: Annotated[Settings, Depends(get_settings)]) -> None:
-    if not settings.review_enabled:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="review_disabled")
-
-
-router = APIRouter(prefix="/review", tags=["review"], dependencies=[Depends(enabled)])
+router = APIRouter(prefix="/review", tags=["review"])
 
 Ref = Annotated[str, Query(max_length=320)]
 
@@ -79,13 +71,13 @@ def _not_allowed() -> HTTPException:
 
 
 def get_reviewer(account: CurrentAccount) -> Reviewer:
-    if account.role not in (Role.REVIEWER, Role.ADMIN):
+    if account.role not in (Role.REVIEWER, Role.ADMIN, Role.SUPERADMIN):
         raise _not_allowed()
     return account
 
 
 def get_admin(account: CurrentAccount) -> Reviewer:
-    if account.role != Role.ADMIN:
+    if account.role not in (Role.ADMIN, Role.SUPERADMIN):
         raise _not_allowed()
     return account
 

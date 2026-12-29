@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
 from pydantic import StringConstraints
 
 from safarnama_api.api.routes.discovery import Slug
-from safarnama_api.api.routes.review import CurrentReviewer, Db, enabled, get_reviewer
+from safarnama_api.api.routes.review import CurrentReviewer, Db, get_reviewer
 from safarnama_api.config import Settings, get_settings
 from safarnama_api.pictures.service import (
     PictureService,
@@ -26,7 +26,7 @@ MAX_BYTES = 4_000_000
 router = APIRouter(
     prefix="/review/pictures",
     tags=["pictures"],
-    dependencies=[Depends(enabled), Depends(get_reviewer)],
+    dependencies=[Depends(get_reviewer)],
 )
 
 AppSettings = Annotated[Settings, Depends(get_settings)]

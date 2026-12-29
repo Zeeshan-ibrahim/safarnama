@@ -350,6 +350,12 @@ class Reviewer(Base):
     __table_args__ = (
         CheckConstraint("email = lower(email)", name="email_lowercase"),
         CheckConstraint(_in("role", values(Role)), name="role"),
+        Index(
+            "uq_reviewers_superadmin",
+            "role",
+            unique=True,
+            postgresql_where=text("role = 'superadmin'"),
+        ),
         UniqueConstraint("email"),
         UniqueConstraint("invite_hash"),
     )

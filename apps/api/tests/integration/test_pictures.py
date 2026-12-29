@@ -64,7 +64,6 @@ def client(
         environment="test",
         database_url=SecretStr(test_db_url),
         include_synthetic_data=True,
-        review_enabled=True,
         cloudinary_url=SecretStr("cloudinary://1:made-up@made-up"),
     )
     # The public pages read the same store.

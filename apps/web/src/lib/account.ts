@@ -1,7 +1,9 @@
 // Accounts and roles. Types mirror apps/api/src/safarnama_api/review/schemas.py.
 
-export type Role = "user" | "reviewer" | "admin";
+export type Role = "user" | "reviewer" | "admin" | "superadmin";
 export type PersonStatus = "waiting" | "invited" | "active" | "blocked";
+
+export const SIGNED_IN_COOKIE = "signed_in";
 
 export interface Account {
   name: string;
@@ -16,6 +18,7 @@ export interface Person extends Account {
   last_sign_in_at: string | null;
   created_at: string;
   is_you: boolean;
+  can_change: boolean;
 }
 
 export const ROLES: Record<Role, { label: string; can: string }> = {
@@ -23,9 +26,20 @@ export const ROLES: Record<Role, { label: string; can: string }> = {
   reviewer: { label: "Reviewer", can: "Checks and corrects our travel data" },
   admin: {
     label: "Admin",
-    can: "Everything a reviewer can, and decides who has an account",
+    can: "Everything a reviewer can, and looks after users and reviewers",
+  },
+  superadmin: {
+    label: "Superadmin",
+    can: "Everything an admin can, and decides who is an admin",
   },
 };
+
+export const isAdmin = (role: Role) =>
+  role === "admin" || role === "superadmin";
+
+/** The roles someone may give. Nobody can make a superadmin in the app. */
+export const rolesToGive = (own: Role): Role[] =>
+  own === "superadmin" ? ["user", "reviewer", "admin"] : ["user", "reviewer"];
 
 export const isRole = (value: unknown): value is Role =>
   typeof value === "string" && value in ROLES;
@@ -43,6 +57,7 @@ export const NO_ANSWER = "The server didn't respond. Please try again.";
 const TEAM_ERRORS: Record<string, string> = {
   person_not_found: "This person is no longer in the list.",
   own_account: "You can't change your own account. Ask another admin.",
+  superadmin_only: "Only the superadmin can do this.",
   not_waiting: "Someone already answered this request.",
   not_active: "This person can't get a link right now. Unblock them first.",
   waiting: "Approve this request first.",

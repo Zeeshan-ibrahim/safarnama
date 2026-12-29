@@ -12,6 +12,7 @@ import { useState } from "react";
 import type {
   Person,
   PersonStatus,
+  Role,
   TeamAction,
   TeamResult,
 } from "@/lib/account";
@@ -46,10 +47,13 @@ const ROW =
 
 export function Team({
   people,
+  roles,
   change,
   invite,
 }: {
   people: Person[];
+  /** The roles whoever is looking may give. */
+  roles: Role[];
   change: (
     id: string,
     action: TeamAction,
@@ -154,7 +158,7 @@ export function Team({
                 <p className="font-medium">{ROLES[person.role].label}</p>
                 <Status status={person.status} />
               </div>
-              {!person.is_you && (
+              {person.can_change && (
                 <div className="flex flex-wrap gap-2">
                   {button(person, "role", "Change role")}
                   {person.status === "blocked"
@@ -172,6 +176,7 @@ export function Team({
       {open && (
         <TeamDialog
           open={open}
+          roles={roles}
           change={change}
           invite={invite}
           onClose={() => setOpen(null)}

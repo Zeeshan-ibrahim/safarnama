@@ -3,12 +3,13 @@
 
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { type ApiFailure, type ApiResult, get } from "./api";
 import {
   type Account,
   NO_ANSWER,
   type Person,
+  SIGNED_IN_COOKIE,
   signUpError,
   type TeamAction,
   teamError,
@@ -75,9 +76,8 @@ export async function changePicture(
   }
 }
 
-/** Leaves the page when someone may not see it, or when accounts are off. */
+/** Leaves the page when someone may not see it, or isn't signed in. */
 export function requireAccess(failure: ApiFailure): void {
-  if (failure.code === "review_disabled") notFound();
   if (failure.code === "not_signed_in") redirect("/sign-in");
   if (failure.code === "not_allowed") redirect("/account");
 }
@@ -140,13 +140,16 @@ export async function startSession(
   } catch {
     return NO_ANSWER;
   }
-  (await cookies()).set(COOKIE, session.token, {
-    httpOnly: true,
+  const kept = {
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: session.expires_in_seconds,
     path: "/",
-  });
+  } as const;
+  const jar = await cookies();
+  jar.set(COOKIE, session.token, { ...kept, httpOnly: true });
+  // Readable by the page, so the header knows which link to show. It gives no access.
+  jar.set(SIGNED_IN_COOKIE, "1", kept);
   return null;
 }
 
@@ -195,5 +198,7 @@ export async function endSession(): Promise<void> {
   } catch {
     // Still forget the session in this browser. It expires on its own.
   }
-  (await cookies()).delete(COOKIE);
+  const jar = await cookies();
+  jar.delete(COOKIE);
+  jar.delete(SIGNED_IN_COOKIE);
 }

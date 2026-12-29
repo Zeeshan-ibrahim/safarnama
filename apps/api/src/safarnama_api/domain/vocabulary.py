@@ -62,11 +62,15 @@ class ReviewBasis(StrEnum):
 
 
 class Role(StrEnum):
-    """What someone with an account may do. Admins can do everything reviewers can."""
+    """What someone with an account may do. Each role can do everything the ones above it can.
+
+    Only one account is the superadmin, who alone decides who is an admin.
+    """
 
     USER = "user"
     REVIEWER = "reviewer"
     ADMIN = "admin"
+    SUPERADMIN = "superadmin"
 
 
 def values(enum: type[StrEnum]) -> list[str]:

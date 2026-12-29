@@ -3,10 +3,18 @@
 import Link from "next/link";
 import { CircleUserRound } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { useSyncExternalStore } from "react";
+import { SIGNED_IN_COOKIE } from "@/lib/account";
 import { Logo, UrduName } from "./brand";
+
+// Read again whenever the header is drawn, which every change of page does.
+const never = () => () => {};
+const hasSession = () =>
+  document.cookie.split("; ").includes(`${SIGNED_IN_COOKIE}=1`);
 
 export function SiteHeader() {
   const path = usePathname();
+  const signedIn = useSyncExternalStore(never, hasSession, () => false);
   const reviewing = path.startsWith("/review");
   const links = [
     {
@@ -33,7 +41,8 @@ export function SiteHeader() {
           className="font-heading flex min-h-11 items-center gap-2.5 text-xl font-bold"
         >
           <Logo />
-          Safarnama
+          {/* The narrowest phones only have room for the logo. */}
+          <span className="max-[22rem]:sr-only">Safarnama</span>
           {!reviewing && <UrduName className="hidden h-7 sm:block" />}
         </Link>
         {reviewing ? (
@@ -67,14 +76,26 @@ export function SiteHeader() {
               </Link>
             ))}
             <Link
-              href="/account"
+              href={signedIn ? "/account" : "/sign-in"}
               aria-current={onAccount ? "page" : undefined}
-              className={`-mr-2 flex min-w-11 items-center justify-center gap-2 ${
+              className={`-mr-1 flex min-w-11 items-center justify-center gap-2 whitespace-nowrap ${
                 onAccount ? "text-pine font-semibold" : "hover:text-pine"
               }`}
             >
-              <CircleUserRound aria-hidden="true" className="size-6" />
-              <span className="sr-only sm:not-sr-only">Account</span>
+              {signedIn ? (
+                <>
+                  <CircleUserRound aria-hidden="true" className="size-6" />
+                  <span className="sr-only sm:not-sr-only">Account</span>
+                </>
+              ) : (
+                <>
+                  <CircleUserRound
+                    aria-hidden="true"
+                    className="hidden size-6 sm:block"
+                  />
+                  Sign in
+                </>
+              )}
             </Link>
           </nav>
         )}

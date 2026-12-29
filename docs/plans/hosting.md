@@ -41,16 +41,15 @@ This was rehearsed on 29 December 2026 against a separate throwaway database. It
    | Project | Root directory | Setting | Value |
    |---|---|---|---|
    | API | `apps/api` | `SAFARNAMA_DATABASE_URL` | The hosted database address |
-   | API | `apps/api` | `SAFARNAMA_REVIEW_ENABLED` | `true` |
    | API | `apps/api` | `SAFARNAMA_DATABASE_CONNECT_TIMEOUT_SECONDS` | `7`, to give a sleeping database time to wake |
    | API | `apps/api` | `SAFARNAMA_CLOUDINARY_URL` | Secret. See [Pictures](#pictures) |
    | Web | `apps/web` | `API_BASE_URL` | Address of the live API project |
 
 5. **Check the API:** `/health/ready` on its address should say `"status":"ready"`.
-6. **Make yourself the first admin,** in the same terminal as step 3. After that, approve or invite everyone else at `/review/team`:
+6. **Make yourself the superadmin,** in the same terminal as step 3. After that, approve or invite everyone else at `/review/team`:
 
    ```bash
-   make reviewer-invite LOCAL_DATABASE_URL="$HOSTED_DATABASE_URL" WEB_URL=https://your-web-address EMAIL=... NAME="..." ROLE=admin
+   make superadmin LOCAL_DATABASE_URL="$HOSTED_DATABASE_URL" WEB_URL=https://your-web-address EMAIL=... NAME="..."
    ```
 
 ## Pictures
