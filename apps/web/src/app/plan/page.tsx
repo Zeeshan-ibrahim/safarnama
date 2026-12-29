@@ -8,10 +8,12 @@ import { Finding } from "@/components/plan/finding";
 import { ProgressRoad } from "@/components/plan/progress-road";
 import { Question } from "@/components/plan/question";
 import { TryAgain } from "@/components/plan/try-again";
+import { ServiceUnavailable } from "@/components/notice";
 import { Horizon } from "@/components/terrain";
 import type { SearchParams } from "@/lib/filters";
 import { journeyHref, suggestStops } from "@/lib/journey";
 import { lookUpPlaces } from "@/lib/places";
+import { requireAccount } from "@/lib/review-server";
 import {
   type Answers,
   nextStep,
@@ -122,6 +124,15 @@ export default async function PlanPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
+  const failure = await requireAccount("/plan", params);
+  if (failure) {
+    return (
+      <ServiceUnavailable
+        failure={failure}
+        title="We can't plan journeys right now"
+      />
+    );
+  }
   const answers = parseAnswers(params);
   const refs = [answers.from, answers.to].filter((ref) => ref !== undefined);
   const found = refs.length > 0 ? await lookUpPlaces(refs) : null;

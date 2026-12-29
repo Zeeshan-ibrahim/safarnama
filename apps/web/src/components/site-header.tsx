@@ -3,18 +3,10 @@
 import Link from "next/link";
 import { CircleUserRound } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useSyncExternalStore } from "react";
-import { SIGNED_IN_COOKIE } from "@/lib/account";
 import { Logo, UrduName } from "./brand";
 
-// Read again whenever the header is drawn, which every change of page does.
-const never = () => () => {};
-const hasSession = () =>
-  document.cookie.split("; ").includes(`${SIGNED_IN_COOKIE}=1`);
-
-export function SiteHeader() {
+export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   const path = usePathname();
-  const signedIn = useSyncExternalStore(never, hasSession, () => false);
   const reviewing = path.startsWith("/review");
   const links = [
     {
@@ -30,7 +22,6 @@ export function SiteHeader() {
       current: path === "/explore" || path.startsWith("/destinations"),
     },
   ];
-  const onAccount = ["/account", "/sign-in", "/create-account"].includes(path);
   return (
     <header
       className={reviewing ? "border-ink border-b-2" : "border-line border-b"}
@@ -49,6 +40,26 @@ export function SiteHeader() {
           <span className="bg-ink text-page rounded-lg px-2 py-1 text-sm font-semibold">
             Data check
           </span>
+        ) : !signedIn ? (
+          <nav
+            aria-label="Main"
+            className="ml-auto flex items-center gap-2 text-sm whitespace-nowrap sm:gap-4 sm:text-base"
+          >
+            <Link
+              href="/sign-in"
+              aria-current={path === "/sign-in" ? "page" : undefined}
+              className="hover:text-pine flex min-h-11 items-center px-2 font-semibold"
+            >
+              Sign in
+            </Link>
+            <Link
+              href="/create-account"
+              aria-current={path === "/create-account" ? "page" : undefined}
+              className="btn btn-main px-3 sm:px-5"
+            >
+              Create account
+            </Link>
+          </nav>
         ) : (
           <nav
             aria-label="Main"
@@ -76,26 +87,16 @@ export function SiteHeader() {
               </Link>
             ))}
             <Link
-              href={signedIn ? "/account" : "/sign-in"}
-              aria-current={onAccount ? "page" : undefined}
-              className={`-mr-1 flex min-w-11 items-center justify-center gap-2 whitespace-nowrap ${
-                onAccount ? "text-pine font-semibold" : "hover:text-pine"
+              href="/account"
+              aria-current={path === "/account" ? "page" : undefined}
+              className={`-mr-2 flex min-w-11 items-center justify-center gap-2 ${
+                path === "/account"
+                  ? "text-pine font-semibold"
+                  : "hover:text-pine"
               }`}
             >
-              {signedIn ? (
-                <>
-                  <CircleUserRound aria-hidden="true" className="size-6" />
-                  <span className="sr-only sm:not-sr-only">Account</span>
-                </>
-              ) : (
-                <>
-                  <CircleUserRound
-                    aria-hidden="true"
-                    className="hidden size-6 sm:block"
-                  />
-                  Sign in
-                </>
-              )}
+              <CircleUserRound aria-hidden="true" className="size-6" />
+              <span className="sr-only sm:not-sr-only">Account</span>
             </Link>
           </nav>
         )}

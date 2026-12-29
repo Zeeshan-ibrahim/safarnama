@@ -3,21 +3,15 @@ import { SiteHeader } from "./site-header";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 
-afterEach(() => {
-  document.cookie = "signed_in=; max-age=0";
-});
+const links = () =>
+  screen
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"))
+    .slice(1); // the first is the logo
 
-it("offers to sign in, until someone has", () => {
-  const { unmount } = render(<SiteHeader />);
-  expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
-    "href",
-    "/sign-in",
-  );
-  unmount();
-  document.cookie = "signed_in=1";
-  render(<SiteHeader />);
-  expect(screen.getByRole("link", { name: "Account" })).toHaveAttribute(
-    "href",
-    "/account",
-  );
+it("offers planning only to people who are signed in", () => {
+  const { rerender } = render(<SiteHeader signedIn={false} />);
+  expect(links()).toEqual(["/sign-in", "/create-account"]);
+  rerender(<SiteHeader signedIn />);
+  expect(links()).toEqual(["/plan", "/explore", "/account"]);
 });

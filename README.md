@@ -2,7 +2,7 @@
 
 A trip planner for domestic travel in Pakistan, built planning-first. Product and architecture documents are in [`docs/`](docs/). Project rules are in [`CLAUDE.md`](CLAUDE.md).
 
-**Status:** Milestone 5 (see your journey), in progress. You can plan a journey from the landing page and see it on a map with its itinerary; this needs `make routing-up`. `/explore` lists the places we know. You can change its stops and share it by link.
+**Status:** Milestone 5 (see your journey), in progress. Once signed in, you can plan a journey and see it on a map with its itinerary; this needs `make routing-up`. Make your own account with `make superadmin`. `/explore` lists the places we know. You can change its stops and share it by link.
 
 ## Layout
 

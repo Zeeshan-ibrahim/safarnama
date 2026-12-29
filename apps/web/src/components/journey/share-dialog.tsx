@@ -15,8 +15,8 @@ export function ShareDialog({
   return (
     <Dialog title="Share this journey" onClose={onClose}>
       <p className="mt-3">
-        Anyone with this link can see this journey. You don&apos;t need an
-        account.
+        Anyone with this link can read this journey, without an account. They
+        need one to make a copy.
       </p>
       <CopyLink link={link} label="Link to this journey" />
       <a

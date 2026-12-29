@@ -19,7 +19,8 @@ export default async function CreateAccountPage() {
     <Split>
       <h1 className="text-title">Create an account</h1>
       <p className="text-muted mt-2">
-        You can plan without one. An admin approves each new account.
+        For planning journeys and exploring places. An admin approves each new
+        account.
       </p>
       <SignUpForm signUp={signUp} />
       <p className="mt-5">

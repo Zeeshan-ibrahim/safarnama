@@ -9,7 +9,8 @@ import {
   type Account,
   NO_ANSWER,
   type Person,
-  SIGNED_IN_COOKIE,
+  type Role,
+  signInHref,
   signUpError,
   type TeamAction,
   teamError,
@@ -18,6 +19,7 @@ import {
 import type { Options, PlaceProfile } from "./changes";
 import { pictureError, type TeamPicture } from "./pictures";
 import { getApiBaseUrl } from "./config";
+import type { SearchParams } from "./filters";
 import {
   errorMessage,
   type FormValues,
@@ -28,6 +30,9 @@ import {
 
 const COOKIE = "session";
 
+/** Only for the header: the session may have ended. `getAccount` asks the API. */
+export const hasSession = async () => (await cookies()).has(COOKIE);
+
 async function sessionToken(): Promise<string | undefined> {
   return (await cookies()).get(COOKIE)?.value;
 }
@@ -37,7 +42,42 @@ async function getSignedIn<T>(path: string): Promise<ApiResult<T>> {
 }
 
 /** Cached per request, because several parts of a page ask. */
-export const getAccount = cache(() => getSignedIn<Account>("/me"));
+export const getAccount = cache(async (): Promise<ApiResult<Account>> =>
+  (await hasSession())
+    ? getSignedIn<Account>("/me")
+    : { ok: false, reason: "unavailable", code: "not_signed_in" },
+);
+
+/** Not cached, for right after signing in. */
+export async function getRole(): Promise<Role | null> {
+  const account = await getSignedIn<Account>("/me");
+  return account.ok ? account.data.role : null;
+}
+
+/**
+ * For pages that need an account of any role. Others are sent to sign in, and come back
+ * afterwards. Returns a failure when we can't tell, so the page must stay closed.
+ */
+export async function requireAccount(
+  path: string,
+  params?: SearchParams,
+): Promise<ApiFailure | null> {
+  const account = await getAccount();
+  if (account.ok) return null;
+  if (account.code === "not_signed_in") redirect(signInHref(path, params));
+  return account;
+}
+
+/** The same for requests from our own pages. Null when the person may go on. */
+export async function refuseSignedOut(): Promise<Response | null> {
+  const account = await getAccount();
+  if (account.ok) return null;
+  const signedOut = account.code === "not_signed_in";
+  return Response.json(
+    { error: signedOut ? "not_signed_in" : "unavailable" },
+    { status: signedOut ? 401 : 503 },
+  );
+}
 export const getTeam = () => getSignedIn<Person[]>("/team");
 export const getReviewItems = () => getSignedIn<ReviewItem[]>("/items");
 export const getReviewItem = (ref: string) =>
@@ -140,16 +180,13 @@ export async function startSession(
   } catch {
     return NO_ANSWER;
   }
-  const kept = {
+  (await cookies()).set(COOKIE, session.token, {
+    httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: session.expires_in_seconds,
     path: "/",
-  } as const;
-  const jar = await cookies();
-  jar.set(COOKIE, session.token, { ...kept, httpOnly: true });
-  // Readable by the page, so the header knows which link to show. It gives no access.
-  jar.set(SIGNED_IN_COOKIE, "1", kept);
+  });
   return null;
 }
 
@@ -198,7 +235,5 @@ export async function endSession(): Promise<void> {
   } catch {
     // Still forget the session in this browser. It expires on its own.
   }
-  const jar = await cookies();
-  jar.delete(COOKIE);
-  jar.delete(SIGNED_IN_COOKIE);
+  (await cookies()).delete(COOKIE);
 }

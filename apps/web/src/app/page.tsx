@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Fragment, Suspense } from "react";
 import { roleLabel, StopStone } from "@/components/journey/markers";
 import { ExampleMap } from "@/components/landing/example-map";
-import { StartForm } from "@/components/landing/start-form";
+import { HeroRoad, StartForm } from "@/components/landing/start-form";
 import { Message } from "@/components/notice";
 import { PlacePicture } from "@/components/place-picture";
 import { Horizon } from "@/components/terrain";
@@ -15,6 +15,8 @@ import {
   toView,
 } from "@/lib/journey-view";
 import { getExample, getFeatured } from "@/lib/landing";
+import { EXAMPLE_JOURNEY, journeyHref } from "@/lib/journey";
+import { getAccount } from "@/lib/review-server";
 
 const BAND = "mx-auto w-full max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24";
 const REST = { selected: false, hovered: false, seen: false };
@@ -56,7 +58,7 @@ function ExampleStops({ view }: { view: JourneyView }) {
   );
 }
 
-async function Example() {
+async function Example({ signedIn }: { signedIn: boolean }) {
   const journey = await getExample();
   if (!journey) return null;
   const view = toView(journey);
@@ -78,7 +80,13 @@ async function Example() {
               .join(" · ")}
           </p>
         </div>
-        <Link href="/journey" className="btn btn-main w-full sm:w-auto">
+        <Link
+          // Without an account it opens for reading, like any shared journey.
+          href={
+            signedIn ? "/journey" : `${journeyHref(EXAMPLE_JOURNEY)}&shared=1`
+          }
+          className={`btn w-full sm:w-auto ${signedIn ? "btn-main" : "btn-second"}`}
+        >
           Open this journey
           <ArrowRight aria-hidden="true" className="size-5" />
         </Link>
@@ -205,26 +213,89 @@ async function PlacesNorth() {
   );
 }
 
-export default function HomePage() {
+/** For people with an account: straight to planning. */
+function StartHero() {
+  return (
+    <>
+      <h1 className="text-display max-w-[7em] md:max-w-none">
+        Where are you going?
+      </h1>
+      <StartForm />
+      <p className="bg-page mt-5 w-fit rounded-lg py-1 pr-2">
+        Not sure yet?{" "}
+        <Link href="/explore" className="link">
+          Explore places
+        </Link>
+      </p>
+    </>
+  );
+}
+
+/** For everyone else: what Safarnama does, and how to get in. */
+function WelcomeHero() {
+  return (
+    <>
+      <h1 className="text-display max-w-[11em]">
+        Plan your road trip across Pakistan
+      </h1>
+      <p className="bg-page mt-5 max-w-xl rounded-lg text-lg">
+        Tell us where you start and where you want to go. See the whole road on
+        a map, with drive times, overnight stops and places worth a break.
+      </p>
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <div className="relative">
+          <Link
+            href="/create-account"
+            className="btn btn-main min-h-12 w-full px-6"
+          >
+            Create an account
+          </Link>
+          <HeroRoad />
+        </div>
+        <Link
+          href="/sign-in"
+          className="btn btn-second bg-page min-h-12 w-full px-6 sm:w-auto"
+        >
+          Sign in
+        </Link>
+      </div>
+    </>
+  );
+}
+
+function JoinUs() {
+  return (
+    <section aria-labelledby="join" className={BAND}>
+      <div className="bg-panel rounded-2xl p-6 sm:p-10">
+        <h2 id="join" className="text-title">
+          Ready for the road?
+        </h2>
+        <p className="text-muted mt-2 max-w-xl">
+          Ask for an account and choose a password. You can sign in once an
+          admin has approved it.
+        </p>
+        <Link href="/create-account" className="btn btn-main mt-6 min-h-12">
+          Create an account
+          <ArrowRight aria-hidden="true" className="size-5" />
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+export default async function HomePage() {
+  // When we can't tell, the public page is the one that is always right to show.
+  const signedIn = (await getAccount()).ok;
   return (
     <div data-wide className="pb-20">
       <section className="relative isolate overflow-hidden">
         <Horizon />
         <div className="mx-auto min-h-[45rem] max-w-6xl px-4 pt-10 sm:px-6 sm:pt-20">
-          <h1 className="text-display max-w-[7em] md:max-w-none">
-            Where are you going?
-          </h1>
-          <StartForm />
-          <p className="bg-page mt-5 w-fit rounded-lg py-1 pr-2">
-            Not sure yet?{" "}
-            <Link href="/explore" className="link">
-              Explore places
-            </Link>
-          </p>
+          {signedIn ? <StartHero /> : <WelcomeHero />}
         </div>
       </section>
       <Suspense>
-        <Example />
+        <Example signedIn={signedIn} />
       </Suspense>
       <HowItWorks />
       <Suspense>
@@ -235,6 +306,7 @@ export default function HomePage() {
         <br />
         Lahore, Islamabad, Naran and Hunza.
       </p>
+      {!signedIn && <JoinUs />}
     </div>
   );
 }

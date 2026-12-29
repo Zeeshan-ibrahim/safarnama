@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { cache, type ReactNode } from "react";
 import { JourneyScreen } from "@/components/journey/journey-screen";
+import { ServiceUnavailable } from "@/components/notice";
 import { TryAgain } from "@/components/plan/try-again";
 import { Horizon } from "@/components/terrain";
 import type { SearchParams } from "@/lib/filters";
@@ -12,11 +13,15 @@ import {
   planJourney,
 } from "@/lib/journey";
 import { summaryOf, toView } from "@/lib/journey-view";
+import { getAccount, requireAccount } from "@/lib/review-server";
 
 /** The page and its title need the same journey, so it is planned once per visit. */
 const plan = cache((key: string) =>
   planJourney(JSON.parse(key) as JourneyRequest),
 );
+
+/** A shared link can be read by anyone. Changing it, or having your own, needs an account. */
+const isShared = (params: SearchParams) => params.shared === "1";
 
 type Props = { searchParams: Promise<SearchParams> };
 
@@ -25,7 +30,11 @@ export async function generateMetadata({
 }: Props): Promise<Metadata> {
   // A journey is for whoever has its link, not for search engines.
   const robots = { index: false };
-  const request = parseJourney(await searchParams);
+  const params = await searchParams;
+  if (!isShared(params) && !(await getAccount()).ok) {
+    return { title: "Your journey", robots };
+  }
+  const request = parseJourney(params);
   const result = request && (await plan(JSON.stringify(request)));
   if (!request || !result?.ok) return { title: "Your journey", robots };
   const view = toView(result.data);
@@ -71,6 +80,17 @@ function Problem({
 
 export default async function JourneyPage({ searchParams }: Props) {
   const params = await searchParams;
+  if (!isShared(params)) {
+    const failure = await requireAccount("/journey", params);
+    if (failure) {
+      return (
+        <ServiceUnavailable
+          failure={failure}
+          title="We can't open your journey right now"
+        />
+      );
+    }
+  }
   const request = parseJourney(params);
   const result = request && (await plan(JSON.stringify(request)));
   if (!result || (!result.ok && result.reason === "invalid_filter")) {
@@ -94,7 +114,7 @@ export default async function JourneyPage({ searchParams }: Props) {
     <JourneyScreen
       request={request}
       journey={result.ok ? result.data : null}
-      shared={params.shared === "1"}
+      shared={isShared(params)}
       problem={
         <Problem
           title="We can't plan this journey right now"

@@ -114,10 +114,17 @@ function FormError({ message }: { message: string | null }) {
   );
 }
 
-export function SignInForm({ signIn }: { signIn: Save }) {
+export function SignInForm({
+  signIn,
+  next,
+}: {
+  signIn: Save;
+  next?: string | null; // the page that asked for the sign-in
+}) {
   const [state, action, pending] = useActionState(signIn, EMPTY_FORM);
   return (
     <form action={action} className="mt-6 space-y-5">
+      {next && <input type="hidden" name="next" value={next} />}
       <FormError message={state.error} />
       <Field
         // React clears the form after each attempt, so put the email back.
@@ -159,8 +166,8 @@ export function SignUpForm({ signUp }: { signUp: Save }) {
           An admin has to approve it before you can sign in. We don&apos;t send
           emails, so come back later and sign in with {state.email.trim()}.
         </p>
-        <Link href="/plan" className="btn btn-main mt-5 min-h-12 w-full">
-          Plan a journey
+        <Link href="/" className="btn btn-main mt-5 min-h-12 w-full">
+          Back to the home page
         </Link>
       </div>
     );

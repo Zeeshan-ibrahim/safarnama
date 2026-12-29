@@ -1,9 +1,9 @@
 // Accounts and roles. Types mirror apps/api/src/safarnama_api/review/schemas.py.
 
+import type { SearchParams } from "./filters";
+
 export type Role = "user" | "reviewer" | "admin" | "superadmin";
 export type PersonStatus = "waiting" | "invited" | "active" | "blocked";
-
-export const SIGNED_IN_COOKIE = "signed_in";
 
 export interface Account {
   name: string;
@@ -45,8 +45,31 @@ export const isRole = (value: unknown): value is Role =>
   typeof value === "string" && value in ROLES;
 
 /** Reviewers and admins work on our data, so they start there. */
-export const homeOf = (role: Role) =>
-  role === "user" ? "/account" : "/review";
+export const homeOf = (role: Role) => (role === "user" ? "/" : "/review");
+
+/** The page to return to after signing in. Null unless it is one of ours. */
+export function safeNext(value: unknown): string | null {
+  if (typeof value !== "string" || !value.startsWith("/")) return null;
+  try {
+    // Browsers read "//x" and "/\\x" as another website, and so does URL.
+    const url = new URL(value, "http://ours.invalid");
+    return url.origin === "http://ours.invalid"
+      ? url.pathname + url.search + url.hash
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Signs in first, then goes to this page. */
+export function signInHref(path: string, params: SearchParams = {}): string {
+  const query = new URLSearchParams();
+  for (const [name, value] of Object.entries(params)) {
+    for (const one of [value ?? []].flat()) query.append(name, one);
+  }
+  const next = query.size > 0 ? `${path}?${query}` : path;
+  return `/sign-in?${new URLSearchParams({ next })}`;
+}
 
 export type TeamAction =
   "approve" | "decline" | "role" | "block" | "unblock" | "link";

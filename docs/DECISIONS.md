@@ -2,6 +2,15 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Planning and exploring need an account: 29 December 2026
+- **Status:** asked for by the owner. The details below are proposed. **Owner:** product owner. Replaces the earlier rule that planning needs no account.
+- **Behind sign-in, for any role:** `/plan`, `/journey`, `/explore`, each destination page, and the place search and stop preview they use. After signing in, people return to the page they wanted.
+- **Public:** the landing page, signing in and signing up.
+- **Shared links stay public, for reading.** The share box promises that. Making a copy or changing anything needs an account. The landing page's example opens the same way.
+- **Two home pages at `/`:** visitors see what Safarnama does and how to join. People who are signed in see "Where are you going?".
+- **Limits:** the web app enforces this. The API's own place and journey addresses still answer anyone who knows them. They hold no personal data.
+- **Cost:** a new visitor can't try planning until an admin approves them.
+
 ## Changing and sharing a journey: 29 December 2026
 - **Status:** the owner approved building this from the supplied screens. The rules below are proposed, for owner review.
 - **Decision:**
@@ -85,7 +94,7 @@ Add newest accepted decisions at the top with date, status, context, decision, c
 ## Accounts, roles, and adding places: 29 December 2026
 - **Status:** the owner asked for sign-up with admin approval, changeable roles, and adding and editing places and routes. The details below are proposed. **Owner:** product owner.
 - **Accounts:**
-  - Anyone can ask for an account at `/create-account`. They can't sign in until an admin approves them. Planning still needs no account.
+  - Anyone can ask for an account at `/create-account`. They can't sign in until an admin approves them.
   - Four roles, asked for by the owner. Every sign-up starts as a user.
 
     | Role | Can |

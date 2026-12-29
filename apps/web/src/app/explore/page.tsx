@@ -5,6 +5,7 @@ import { FilterForm } from "@/components/filter-form";
 import { ServiceUnavailable } from "@/components/notice";
 import { Results } from "@/components/results";
 import { getRegions, getTags, searchDestinations, type Tag } from "@/lib/api";
+import { requireAccount } from "@/lib/review-server";
 import {
   apiQuery,
   type Filters,
@@ -52,7 +53,17 @@ export default async function ExplorePage({
 }: {
   searchParams: Promise<SearchParams>;
 }) {
-  const filters = parseFilters(await searchParams);
+  const params = await searchParams;
+  const failure = await requireAccount("/explore", params);
+  if (failure) {
+    return (
+      <ServiceUnavailable
+        failure={failure}
+        title="We can't load places right now"
+      />
+    );
+  }
+  const filters = parseFilters(params);
   return (
     <>
       <h1 className="text-title">Explore places</h1>

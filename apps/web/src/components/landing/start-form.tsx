@@ -6,8 +6,9 @@ import { type FormEvent, useState, useTransition } from "react";
 import { EMPTY, PlaceField, resolvePlace } from "@/components/plan/place-field";
 import { planHref } from "@/lib/trip";
 
-/** The road runs across the hills and ends at the destination field. */
-function HeroRoad() {
+/** The road runs across the hills and ends at whatever this is inside of: the destination
+ * field, or the button for a new account. */
+export function HeroRoad() {
   const road = "fill-none [stroke-linecap:round]";
   const both = (d: string, className: string) => (
     <svg
