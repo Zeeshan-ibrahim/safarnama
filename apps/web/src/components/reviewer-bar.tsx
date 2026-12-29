@@ -11,11 +11,11 @@ export function ReviewerBar({ account }: { account: Account }) {
       <span className="w-full sm:mr-auto sm:w-auto">
         Signed in as <strong className="text-ink">{account.name}</strong>
       </span>
-      <Link href="/review" className="link">
+      <Link href="/review" className="link lg:hidden">
         Travel data
       </Link>
       {isAdmin(account.role) && (
-        <Link href="/review/team" className="link">
+        <Link href="/review/team" className="link lg:hidden">
           Team
         </Link>
       )}

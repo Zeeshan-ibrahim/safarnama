@@ -3,7 +3,7 @@ import { CloudSun } from "lucide-react";
 import { Overpass, Public_Sans } from "next/font/google";
 import type { ReactNode } from "react";
 import { SiteHeader } from "@/components/site-header";
-import { hasSession } from "@/lib/review-server";
+import { getAccount, hasSession } from "@/lib/review-server";
 import "./globals.css";
 
 // Downloaded when the app is built and served by us, never requested from Google by a visitor.
@@ -23,6 +23,7 @@ export default async function RootLayout({
 }: {
   children: ReactNode;
 }) {
+  const [signedIn, account] = await Promise.all([hasSession(), getAccount()]);
   return (
     <html lang="en" className={`${overpass.variable} ${publicSans.variable}`}>
       <body className="flex min-h-screen flex-col antialiased">
@@ -32,7 +33,10 @@ export default async function RootLayout({
         >
           Skip to content
         </a>
-        <SiteHeader signedIn={await hasSession()} />
+        <SiteHeader
+          signedIn={signedIn}
+          role={account.ok ? account.data.role : null}
+        />
         <main
           id="main"
           tabIndex={-1}

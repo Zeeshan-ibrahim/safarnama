@@ -1,24 +1,13 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { type FormState, homeOf, safeNext } from "@/lib/account";
-import {
-  endSession,
-  getRole,
-  requestAccount,
-  startSession,
-} from "@/lib/review-server";
+import { type FormState, safeNext } from "@/lib/account";
+import { endSession, requestAccount, startSession } from "@/lib/review-server";
 
 const text = (form: FormData, name: string) => {
   const value = form.get(name);
   return typeof value === "string" ? value : "";
 };
-
-/** Asks the API with the new session, so this can't use the cached `getAccount`. */
-async function goHome(): Promise<never> {
-  const role = await getRole();
-  redirect(role ? homeOf(role) : "/account");
-}
 
 export async function signIn(
   previous: FormState,
@@ -32,9 +21,7 @@ export async function signIn(
   if (error) {
     return { attempt: previous.attempt + 1, error, name: "", email };
   }
-  const next = safeNext(form.get("next"));
-  if (next) redirect(next);
-  return goHome();
+  redirect(safeNext(form.get("next")) ?? "/");
 }
 
 export async function signUp(
@@ -65,7 +52,7 @@ export async function setPassword(
     password,
   });
   if (error) return error;
-  return goHome();
+  redirect("/");
 }
 
 export async function signOut(): Promise<void> {

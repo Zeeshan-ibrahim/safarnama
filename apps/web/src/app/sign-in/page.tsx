@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { signIn } from "@/app/account/actions";
 import { SignInForm } from "@/components/account/forms";
 import { Split } from "@/components/account/split";
-import { homeOf, safeNext } from "@/lib/account";
+import { safeNext } from "@/lib/account";
 import type { SearchParams } from "@/lib/filters";
 import { getAccount } from "@/lib/review-server";
 
@@ -20,7 +20,7 @@ export default async function SignInPage({
 }) {
   const next = safeNext((await searchParams).next);
   const account = await getAccount();
-  if (account.ok) redirect(next ?? homeOf(account.data.role));
+  if (account.ok) redirect(next ?? "/");
   // When the server is down the form still shows, and says so when it is sent.
   return (
     <Split>

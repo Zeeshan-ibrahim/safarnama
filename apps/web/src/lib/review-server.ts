@@ -9,7 +9,6 @@ import {
   type Account,
   NO_ANSWER,
   type Person,
-  type Role,
   signInHref,
   signUpError,
   type TeamAction,
@@ -47,12 +46,6 @@ export const getAccount = cache(async (): Promise<ApiResult<Account>> =>
     ? getSignedIn<Account>("/me")
     : { ok: false, reason: "unavailable", code: "not_signed_in" },
 );
-
-/** Not cached, for right after signing in. */
-export async function getRole(): Promise<Role | null> {
-  const account = await getSignedIn<Account>("/me");
-  return account.ok ? account.data.role : null;
-}
 
 /**
  * For pages that need an account of any role. Others are sent to sign in, and come back

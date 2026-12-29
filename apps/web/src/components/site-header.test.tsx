@@ -9,9 +9,19 @@ const links = () =>
     .map((link) => link.getAttribute("href"))
     .slice(1); // the first is the logo
 
-it("offers planning only to people who are signed in", () => {
-  const { rerender } = render(<SiteHeader signedIn={false} />);
+it("shows each role what it can use", () => {
+  const { rerender } = render(<SiteHeader signedIn={false} role={null} />);
   expect(links()).toEqual(["/sign-in", "/create-account"]);
-  rerender(<SiteHeader signedIn />);
-  expect(links()).toEqual(["/plan", "/explore", "/account"]);
+
+  const everyone = ["/plan", "/explore"];
+  for (const [role, staff] of [
+    ["user", []],
+    ["reviewer", ["/review"]],
+    ["admin", ["/review", "/review/team"]],
+    ["superadmin", ["/review", "/review/team"]],
+    [null, []],
+  ] as const) {
+    rerender(<SiteHeader signedIn role={role} />);
+    expect(links()).toEqual([...everyone, ...staff, "/account"]);
+  }
 });

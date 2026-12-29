@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ServiceUnavailable } from "@/components/notice";
-import { isAdmin, ROLES } from "@/lib/account";
+import { isAdmin, isStaff, ROLES } from "@/lib/account";
 import { getAccount, requireAccess } from "@/lib/review-server";
 import { signOut } from "./actions";
 
@@ -37,20 +37,20 @@ export default async function AccountPage() {
           </>
         )}
       </dl>
-      {role === "user" && (
-        <p className="mt-5">
-          Journeys aren&apos;t saved to your account yet. To keep one, use Share
-          and save the link.
-        </p>
-      )}
+      <p className="mt-5">
+        Journeys aren&apos;t saved to your account yet. To keep one, use Share
+        and save the link.
+      </p>
       <div className="mt-6 flex flex-wrap gap-3">
-        {role === "user" ? (
-          <Link href="/plan" className="btn btn-main">
-            Plan a journey
-          </Link>
-        ) : (
-          <Link href="/review" className="btn btn-main">
-            Check travel data
+        <Link href="/plan" className="btn btn-main">
+          Plan a journey
+        </Link>
+        <Link href="/explore" className="btn btn-second">
+          Explore
+        </Link>
+        {isStaff(role) && (
+          <Link href="/review" className="btn btn-second">
+            Travel data
           </Link>
         )}
         {isAdmin(role) && (

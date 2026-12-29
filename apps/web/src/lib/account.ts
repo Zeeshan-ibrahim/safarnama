@@ -34,6 +34,9 @@ export const ROLES: Record<Role, { label: string; can: string }> = {
   },
 };
 
+/** Works on our data. */
+export const isStaff = (role: Role) => role !== "user";
+
 export const isAdmin = (role: Role) =>
   role === "admin" || role === "superadmin";
 
@@ -43,9 +46,6 @@ export const rolesToGive = (own: Role): Role[] =>
 
 export const isRole = (value: unknown): value is Role =>
   typeof value === "string" && value in ROLES;
-
-/** Reviewers and admins work on our data, so they start there. */
-export const homeOf = (role: Role) => (role === "user" ? "/" : "/review");
 
 /** The page to return to after signing in. Null unless it is one of ours. */
 export function safeNext(value: unknown): string | null {
