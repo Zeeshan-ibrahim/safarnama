@@ -9,8 +9,6 @@
   --line: #d3dbd6;
   --field: #7b8981;
   --accent: #0b5d3b;
-  --caution: #ffe9b8;
-  --caution-ink: #573a00;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,8 +20,6 @@
     --line: #333e38;
     --field: #7f8d85;
     --accent: #7fd6a9;
-    --caution: #4a3500;
-    --caution-ink: #ffdf9b;
   }
 }
 
@@ -35,8 +31,6 @@
   --color-line: var(--line);
   --color-field: var(--field);
   --color-accent: var(--accent);
-  --color-caution: var(--caution);
-  --color-caution-ink: var(--caution-ink);
 }
 
 @layer base {

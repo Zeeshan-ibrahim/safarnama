@@ -24,7 +24,7 @@ The first route to perfect is Lahore → Islamabad → Naran → Hunza. This doe
 - AI may interpret preferences and explain supported options; it must not invent travel facts or calculate authoritative routes/budgets.
 - Straight-line distance is never driving distance.
 - Every route leg must use known route data/directions or be marked unresolved.
-- Show source, verification time, freshness, assumptions, and uncertainty.
+- Record source, verification time and freshness for every fact, and keep these data-quality labels internal. Travellers see source credits, estimates marked as estimates, and safety warnings. Leave out facts we do not have; never fill them with a guess.
 - Estimates are not quotes. Totals must reconcile with line items.
 - If data coverage is insufficient, say so; never fabricate a complete itinerary.
 

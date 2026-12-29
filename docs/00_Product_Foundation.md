@@ -23,7 +23,7 @@ It is more than a route calculator or a hotel recommendation platform. It helps 
 - **Progressive.** People see information when they need it, not all at once.
 - **Consistent.** One design language across every screen.
 - **Ready to grow.** Keep journey documentation and sharing in mind, without building them early.
-- **Honest.** Travel facts come from a named source. Missing or unchecked facts are shown as such, and estimates are never presented as quotes. (An existing project rule, in [`CLAUDE.md`](../CLAUDE.md).)
+- **Honest.** Travel facts come from a named source. Missing facts are left out rather than guessed, safety warnings are always shown, and estimates are never presented as quotes. (An existing project rule, in [`CLAUDE.md`](../CLAUDE.md).)
 
 ## 3. The core journey
 

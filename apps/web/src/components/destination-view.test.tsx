@@ -3,27 +3,35 @@ import { attraction, detail, provenance } from "@/test-data";
 import { DestinationView } from "./destination-view";
 
 describe("DestinationView", () => {
-  it("shows sources, and says so when facts are missing", () => {
+  it("leaves out missing facts and internal data labels", () => {
     render(<DestinationView destination={detail} />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Fictional Town" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/nobody has checked these details locally/i),
     ).toBeInTheDocument();
     const item = screen
       .getByRole("heading", { level: 3, name: "Fictional Lake" })
       .closest("li")!;
     // Visit time, season and location are all unknown for this attraction.
-    expect(within(item).getAllByText("Not stated by our sources")).toHaveLength(
-      3,
-    );
+    for (const label of ["Visit time", "Season", "Location"]) {
+      expect(within(item).queryByText(label)).not.toBeInTheDocument();
+    }
     expect(
-      within(item).getByRole("link", { name: "Example source" }),
-    ).toHaveAttribute("href", "https://example.org/a");
+      screen.queryByText(
+        /unverified|not supported|not stated|unknown|freshness|nobody has checked/i,
+      ),
+    ).not.toBeInTheDocument();
   });
 
-  it("shows stated visit times and seasons with their own source", () => {
+  it("credits each source once, in a closed list", () => {
+    render(<DestinationView destination={detail} />);
+    const list = screen.getByText("Sources").closest("details")!;
+    expect(list).not.toHaveAttribute("open");
+    const credits = within(list).getAllByText("Example source");
+    expect(credits).toHaveLength(1);
+    expect(credits[0]).toHaveAttribute("href", "https://example.org/a");
+  });
+
+  it("shows stated visit times and seasons and credits their sources", () => {
     render(
       <DestinationView
         destination={{
@@ -51,9 +59,7 @@ describe("DestinationView", () => {
       />,
     );
     expect(screen.getByText(/1 h to 2 h/)).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: "Duration source" }),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Duration source")).toBeInTheDocument();
     expect(screen.getByText(/November to March/)).toBeInTheDocument();
   });
 
@@ -67,6 +73,6 @@ describe("DestinationView", () => {
     expect(
       screen.queryByRole("link", { name: /openstreetmap/i }),
     ).not.toBeInTheDocument();
-    expect(screen.getByText(/haven't listed any/i)).toBeInTheDocument();
+    expect(screen.queryByText("Attractions")).not.toBeInTheDocument();
   });
 });

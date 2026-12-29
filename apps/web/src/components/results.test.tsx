@@ -23,15 +23,16 @@ function show(page: Partial<DestinationPage>, params = {}) {
 }
 
 describe("Results", () => {
-  it("links to the destination and shows its data status", () => {
+  it("links to the destination without internal data labels", () => {
     show({});
     expect(
       screen.getByRole("link", { name: "Fictional Town" }),
     ).toHaveAttribute("href", "/destinations/fictional-town");
-    expect(screen.getByText("Unverified")).toBeInTheDocument();
     expect(
-      screen.getByText("Trip planning not supported yet"),
-    ).toBeInTheDocument();
+      screen.queryByText(
+        /unverified|not supported|not stated|unknown|freshness|nobody has checked/i,
+      ),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("Fictional test data")).not.toBeInTheDocument();
   });
 
@@ -42,9 +43,8 @@ describe("Results", () => {
 
   it("says when a month search includes places of unknown season", () => {
     show({ items: [{ ...summary, season_status: "not_stated" }] });
-    expect(screen.getByText(/season unknown/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/places without season information are included/i),
+      screen.getByText(/don't know the season for some of these places/i),
     ).toBeInTheDocument();
   });
 

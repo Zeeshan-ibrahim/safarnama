@@ -33,6 +33,7 @@ from safarnama_api.domain.vocabulary import (
     VerificationStatus,
     values,
 )
+from safarnama_api.stops.types import StopKind
 
 NAMING_CONVENTION = {
     "ix": "ix_%(column_0_label)s",
@@ -260,3 +261,31 @@ class SeasonalWindow(Base):
 
     place: Mapped[Place] = relationship(back_populates="seasonal_windows")
     source: Mapped[DataSource] = relationship()
+
+
+class RouteStop(Base):
+    """A stop from OpenStreetMap. Replaced as a whole on each map update; see `osm_key`.
+
+    Kept apart from `places`, which holds our own curated records.
+    """
+
+    __tablename__ = "route_stops"
+    __table_args__ = (
+        CheckConstraint(_in("kind", values(StopKind)), name="kind"),
+        CheckConstraint(
+            "name IS NOT NULL OR kind IN ('fuel', 'charging', 'rest_area')", name="named"
+        ),
+        Index("ix_route_stops_location", "location", postgresql_using="gist"),
+    )
+
+    osm_key: Mapped[str] = mapped_column(String(40), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    subtype: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str | None] = mapped_column(String(200))
+    local_name: Mapped[str | None] = mapped_column(String(200))
+    wikidata_id: Mapped[str | None] = mapped_column(String(20))
+    details: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    location: Mapped[Any] = mapped_column(
+        Geography(geometry_type="POINT", srid=4326, spatial_index=False), nullable=False
+    )
+    source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_sources.id"), nullable=False)

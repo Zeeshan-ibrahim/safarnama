@@ -1,23 +1,55 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type {
   Attraction,
   DestinationDetail,
   Location,
   SeasonalWindow,
+  Source,
 } from "@/lib/api";
 import { durationLabel, windowLabel } from "@/lib/format";
-import {
-  CoverageBadge,
-  ProvenanceBlock,
-  SourceLine,
-  SyntheticBadge,
-  VerificationBadge,
-} from "./data-status";
-import { Notice } from "./notice";
+import { Sources, SyntheticBadge } from "./data-status";
 
 function Aliases({ names }: { names: string[] }) {
   if (names.length === 0) return null;
   return <p className="text-muted mt-1">Also known as {names.join(", ")}</p>;
+}
+
+/** Facts we don't have are left out, never replaced with a guess. */
+function Fact({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <>
+      <dt className="font-medium">{label}</dt>
+      <dd>{children}</dd>
+    </>
+  );
+}
+
+function CategoryFact({ category }: { category: string | null }) {
+  if (!category) return null;
+  return (
+    <Fact label="Type">
+      <span className="inline-block first-letter:uppercase">{category}</span>
+    </Fact>
+  );
+}
+
+function SeasonFact({ windows }: { windows: SeasonalWindow[] }) {
+  if (windows.length === 0) return null;
+  return (
+    <Fact label="Season">
+      <ul className="space-y-2">
+        {windows.map((w) => (
+          <li
+            key={`${w.start_month}-${w.end_month}-${w.provenance.source.name}`}
+          >
+            {windowLabel(w.start_month, w.end_month)}
+            {w.access_note && <p>{w.access_note}</p>}
+          </li>
+        ))}
+      </ul>
+    </Fact>
+  );
 }
 
 function LocationFact({
@@ -27,39 +59,26 @@ function LocationFact({
   location: Location | null;
   synthetic: boolean;
 }) {
-  if (!location) return <>Not stated by our sources</>;
+  if (!location) return null;
   const { lat, lon } = location;
-  const text = `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
-  if (synthetic) return <>{text}</>;
   return (
-    <a
-      href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=12/${lat}/${lon}`}
-      rel="noopener noreferrer"
-      className="link"
-    >
-      {text} on OpenStreetMap
-    </a>
-  );
-}
-
-function SeasonFact({ windows }: { windows: SeasonalWindow[] }) {
-  if (windows.length === 0) return <>Not stated by our sources</>;
-  return (
-    <ul className="space-y-2">
-      {windows.map((w) => (
-        <li key={`${w.start_month}-${w.end_month}-${w.provenance.source.name}`}>
-          {windowLabel(w.start_month, w.end_month)}{" "}
-          <VerificationBadge provenance={w.provenance} />
-          {w.access_note && <p>{w.access_note}</p>}
-          <ProvenanceBlock provenance={w.provenance} />
-        </li>
-      ))}
-    </ul>
+    <Fact label="Location">
+      {synthetic ? (
+        `${lat.toFixed(4)}, ${lon.toFixed(4)}`
+      ) : (
+        <a
+          href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=12/${lat}/${lon}`}
+          rel="noopener noreferrer"
+          className="link"
+        >
+          See on OpenStreetMap
+        </a>
+      )}
+    </Fact>
   );
 }
 
 const FACTS = "mt-4 grid gap-x-6 gap-y-2 sm:grid-cols-[8rem_1fr]";
-const TERM = "font-medium";
 
 function AttractionItem({ attraction: a }: { attraction: Attraction }) {
   return (
@@ -67,47 +86,36 @@ function AttractionItem({ attraction: a }: { attraction: Attraction }) {
       <div className="flex flex-wrap items-center gap-2">
         <h3 className="mr-1 text-lg font-semibold">{a.name}</h3>
         {a.is_synthetic && <SyntheticBadge />}
-        <VerificationBadge provenance={a.provenance} />
       </div>
       <Aliases names={a.aliases} />
       <dl className={FACTS}>
-        {a.category && (
-          <>
-            <dt className={TERM}>Type</dt>
-            <dd className="first-letter:uppercase">{a.category}</dd>
-          </>
+        <CategoryFact category={a.category} />
+        {a.visit_duration && (
+          <Fact label="Visit time">
+            About{" "}
+            {durationLabel(
+              a.visit_duration.min_minutes,
+              a.visit_duration.max_minutes,
+            )}
+          </Fact>
         )}
-        <dt className={TERM}>Visit time</dt>
-        <dd>
-          {a.visit_duration ? (
-            <>
-              {durationLabel(
-                a.visit_duration.min_minutes,
-                a.visit_duration.max_minutes,
-              )}
-              <SourceLine
-                source={a.visit_duration.source}
-                freshness={a.visit_duration.freshness}
-              />
-            </>
-          ) : (
-            "Not stated by our sources"
-          )}
-        </dd>
-        <dt className={TERM}>Season</dt>
-        <dd>
-          <SeasonFact windows={a.seasonal_windows} />
-        </dd>
-        <dt className={TERM}>Location</dt>
-        <dd>
-          <LocationFact location={a.location} synthetic={a.is_synthetic} />
-        </dd>
+        <SeasonFact windows={a.seasonal_windows} />
+        <LocationFact location={a.location} synthetic={a.is_synthetic} />
       </dl>
-      <div className="mt-3">
-        <ProvenanceBlock provenance={a.provenance} />
-      </div>
     </li>
   );
+}
+
+function sourcesOf(place: DestinationDetail | Attraction): Source[] {
+  const sources = [
+    place.provenance.source,
+    ...place.seasonal_windows.map((w) => w.provenance.source),
+  ];
+  if (place.location) sources.push(place.location.source);
+  if ("visit_duration" in place && place.visit_duration) {
+    sources.push(place.visit_duration.source);
+  }
+  return sources;
 }
 
 export function DestinationView({
@@ -122,57 +130,33 @@ export function DestinationView({
       </Link>
       <h1 className="mt-4 text-3xl font-semibold">{d.name}</h1>
       <Aliases names={d.aliases} />
-      <div className="mt-3 flex flex-wrap gap-2">
-        {d.is_synthetic && <SyntheticBadge />}
-        <VerificationBadge provenance={d.provenance} />
-        <CoverageBadge status={d.region.coverage_status} />
-      </div>
-      {d.provenance.verification_status === "unverified" && (
-        <div className="mt-6">
-          <Notice title="Nobody has checked these details locally">
-            <p>
-              They come from the sources listed below. Confirm access, road
-              conditions and opening times before you travel.
-            </p>
-          </Notice>
+      {d.is_synthetic && (
+        <div className="mt-3">
+          <SyntheticBadge />
         </div>
       )}
       <dl className={FACTS}>
-        <dt className={TERM}>Region</dt>
-        <dd>
+        <Fact label="Region">
           <Link href={`/?region=${d.region.slug}`} className="link">
             {d.region.name}
           </Link>
-        </dd>
-        {d.category && (
-          <>
-            <dt className={TERM}>Type</dt>
-            <dd className="first-letter:uppercase">{d.category}</dd>
-          </>
-        )}
-        <dt className={TERM}>Season</dt>
-        <dd>
-          <SeasonFact windows={d.seasonal_windows} />
-        </dd>
-        <dt className={TERM}>Location</dt>
-        <dd>
-          <LocationFact location={d.location} synthetic={d.is_synthetic} />
-        </dd>
+        </Fact>
+        <CategoryFact category={d.category} />
+        <SeasonFact windows={d.seasonal_windows} />
+        <LocationFact location={d.location} synthetic={d.is_synthetic} />
       </dl>
-      <div className="mt-3">
-        <ProvenanceBlock provenance={d.provenance} />
-      </div>
 
-      <h2 className="mt-10 mb-4 text-2xl font-semibold">Attractions</h2>
-      {d.attractions.length === 0 ? (
-        <p>We haven&apos;t listed any attractions here yet.</p>
-      ) : (
-        <ul>
-          {d.attractions.map((a) => (
-            <AttractionItem key={a.slug} attraction={a} />
-          ))}
-        </ul>
+      {d.attractions.length > 0 && (
+        <>
+          <h2 className="mt-10 mb-4 text-2xl font-semibold">Attractions</h2>
+          <ul>
+            {d.attractions.map((a) => (
+              <AttractionItem key={a.slug} attraction={a} />
+            ))}
+          </ul>
+        </>
       )}
+      <Sources sources={[d, ...d.attractions].flatMap(sourcesOf)} />
     </article>
   );
 }

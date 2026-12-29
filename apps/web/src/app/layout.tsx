@@ -34,8 +34,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </main>
         <footer className="border-line border-t">
           <p className="text-muted mx-auto max-w-5xl px-4 py-6 text-sm">
-            Safarnama doesn&apos;t have live road, weather or closure
-            information. Check locally before you travel.
+            Check roads and weather before you travel.
           </p>
         </footer>
       </body>

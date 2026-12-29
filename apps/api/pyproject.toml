@@ -18,10 +18,12 @@ dependencies = [
 [project.scripts]
 safarnama-data = "safarnama_api.importer.cli:main"
 safarnama-route-report = "safarnama_api.routing.report:main"
+safarnama-stops = "safarnama_api.stops.cli:main"
 
 [dependency-groups]
 dev = [
     "mypy==2.4.1",
+    "osmium==4.4.0",
     "pytest==9.2.0",
     "ruff==0.17.6",
     "types-pyyaml==6.0.12.20261122",

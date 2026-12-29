@@ -1,0 +1,58 @@
+# Safarnama: progress
+
+**Updated:** 29 December 2026
+
+**The goal:** tell us where you want to go, how you want to travel and what you want to spend. We turn that into a beautiful, interactive trip on a map.
+
+## Where we are
+
+**We have finished the groundwork and started on the journey planner.** People can browse places today. They can't plan a trip yet.
+
+| Milestone | What it gives people | Status |
+|---|---|---|
+| 1. Foundation | The basic app and tools | Done |
+| 2. Place data | 39 real places in the north | Done |
+| 3. Place search | Search behind the scenes | Done |
+| 4. Browse places | Screens to search and view places | Done |
+| **5. See your journey** | **Your road trip on a map** | **In progress: 2 of 8 tasks done** |
+| 6. Days and budget | A day-by-day plan with costs | Not started |
+| 7. Stay and save | Hotels, accounts and saved trips | Not started |
+| Later | Photos, sharing and public journeys | Not started |
+
+## What we have done
+
+- **Browse places.** Search destinations by name, region or month, and open a page for each one.
+- **Real places.** 10 destinations and 29 attractions around Hunza, Skardu and Naran.
+- **Road routes.** The app can work out the real road, distance and time between places. This works behind the scenes and has no screen yet.
+- **Stops along the way.** The app can list fuel, food, rest areas, viewpoints, attractions, towns and places to stay near a route, in travel order. This has no screen yet either.
+
+## What we are doing now: Milestone 5
+
+| Task | Status |
+|---|---|
+| 1. Work out road routes | Done |
+| 2. Find fuel, food, viewpoints and stays along a route | Done |
+| 3. Combine the route and stops into one journey | Next |
+| 4. Show the journey on a map, linked to an itinerary panel | To do |
+| 5. Ask simple questions to start a trip | To do |
+| 6. Add, remove and reorder stops, and choose nights | To do |
+| 7. Add places to a journey while browsing | To do |
+| 8. Final testing and polish | To do |
+
+**The first big visual moment is task 4.** Clicking a stop on the map shows its details in the itinerary, and the other way round.
+
+The first route we are perfecting is Lahore, Islamabad, Naran, Hunza.
+
+## What comes later
+
+- **Before real users:** live travel times that reflect current conditions. We use fixed times while building.
+- **Milestone 6:** number of travellers, budget and a day-by-day plan.
+- **Milestone 7:** hotel details, accounts and saved trips.
+- **After that:** trip photos, timelines and journeys shared with others.
+
+Milestones 6 and 7 are proposals until they are approved.
+
+## Related
+
+- Data to collect and confirm: [DATA_WORK.md](DATA_WORK.md). This is kept separate from building the app.
+- The full vision: [00_Product_Foundation.md](00_Product_Foundation.md)

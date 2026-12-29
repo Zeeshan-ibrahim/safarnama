@@ -2,7 +2,7 @@
 
 A trip planner for domestic travel in Pakistan, built planning-first. Product and architecture documents are in [`docs/`](docs/). Project rules are in [`CLAUDE.md`](CLAUDE.md).
 
-**Status:** Milestone 4 (discovery screens). You can browse and filter a small set of unverified places. Trip planning is not built yet.
+**Status:** Milestone 4 (discovery screens). You can browse and filter a small set of places. Routes and stops along them work behind the scenes; the trip planner is not built yet.
 
 ## Layout
 
@@ -61,6 +61,8 @@ Drive times and distances come from [Valhalla](https://github.com/valhalla/valha
 make routing-setup   # first time, or to update the map: 160 MB map, 700 MB image, 1 to 2 minutes to build
 make routing-up      # start it again later
 make route-report    # write docs/reports/route-report.md
+make stops-load      # load fuel, food, stays and other stops from the same map file (needs make db-up db-migrate)
+make stops-report    # write docs/reports/stops-report.md
 ```
 
 To get one route, Lahore to Islamabad:

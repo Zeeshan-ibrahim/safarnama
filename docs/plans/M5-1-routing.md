@@ -126,7 +126,7 @@ Rule and adapter tests run in the normal test suite. Tests against the real engi
 - **Valhalla starts even on a broken road network.** The health check therefore asks for a real route from Lahore to Islamabad.
 - **Extra downloads are switched off.** The container would otherwise fetch a default speeds file and time zones when it starts.
 - **Different engines choose different roads.** Lahore to Islamabad is 390 km here, using toll and highway sections. The feasibility test found 291 km.
-- **Mountain times are far too optimistic.** Naran to Babusar Pass averages about 90 km/h. Do not show drive times to travellers until this is dealt with.
+- **Mountain times are far too optimistic.** Naran to Babusar Pass averages about 90 km/h. The owner accepts fixed times during development. Real users need live times (see the decision log).
 
 ## Risks
 

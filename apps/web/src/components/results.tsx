@@ -7,11 +7,7 @@ import type {
 } from "@/lib/api";
 import { type Filters, hasFilters, pageHref } from "@/lib/filters";
 import { reasonLines } from "@/lib/format";
-import {
-  CoverageBadge,
-  SyntheticBadge,
-  VerificationBadge,
-} from "./data-status";
+import { SyntheticBadge } from "./data-status";
 import { Notice, ServiceUnavailable } from "./notice";
 
 function DestinationCard({
@@ -36,14 +32,10 @@ function DestinationCard({
       <p className="text-muted mt-1">
         {[d.region.name, d.category].filter(Boolean).join(" · ")}
       </p>
-      <p className="mt-3">
-        {d.attraction_count === 0
-          ? "No attractions listed yet"
-          : `${d.attraction_count} ${d.attraction_count === 1 ? "attraction" : "attractions"}`}
-      </p>
-      {d.season_status === "not_stated" && (
-        <p className="mt-1 text-sm">
-          Season unknown: our sources don&apos;t state one
+      {d.attraction_count > 0 && (
+        <p className="mt-3">
+          {d.attraction_count}{" "}
+          {d.attraction_count === 1 ? "attraction" : "attractions"}
         </p>
       )}
       {reasons.map((line) => (
@@ -51,11 +43,11 @@ function DestinationCard({
           {line}
         </p>
       ))}
-      <div className="mt-auto flex flex-wrap gap-2 pt-4">
-        {d.is_synthetic && <SyntheticBadge />}
-        <VerificationBadge provenance={d.provenance} />
-        <CoverageBadge status={d.region.coverage_status} />
-      </div>
+      {d.is_synthetic && (
+        <div className="mt-auto pt-4">
+          <SyntheticBadge />
+        </div>
+      )}
     </li>
   );
 }
@@ -133,8 +125,8 @@ export function Results({
       </p>
       {unknownSeason && (
         <p className="mt-2">
-          Places without season information are included. Check access locally
-          before you travel.
+          We don&apos;t know the season for some of these places, so they may
+          not be open that month.
         </p>
       )}
       <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

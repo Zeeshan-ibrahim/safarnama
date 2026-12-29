@@ -10,7 +10,7 @@ DATA_FILES ?= ../../data/fixtures/synthetic/*.yaml ../../data/curated/staging/*.
 LOCAL_ROUTING_URL ?= http://127.0.0.1:8002
 ROUTING_ENV = SAFARNAMA_ROUTING_URL=$(LOCAL_ROUTING_URL) $(if $(ROUTING_MAP_DATE),SAFARNAMA_ROUTING_MAP_DATE=$(ROUTING_MAP_DATE))
 
-.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report dev-api dev-web lint format typecheck test test-integration test-routing check
+.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report stops-load stops-report dev-api dev-web lint format typecheck test test-integration test-routing check
 
 help: ## List available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-18s %s\n", $$1, $$2}'
@@ -54,6 +54,14 @@ routing-down: ## Stop the local routing engine (keeps the road network)
 route-report: ## Calculate the sample drives and write docs/reports/route-report.md
 	mkdir -p docs/reports
 	cd $(API) && $(ROUTING_ENV) uv run safarnama-route-report --config ../../data/routing/report.yaml --output ../../docs/reports/route-report.md ../../data/curated/staging/*.yaml
+
+stops-load: ## Import fuel, food, stays and other stops into the local database
+	@test -n "$(ROUTING_MAP_DATE)" || (echo "no map file yet: run make routing-setup" && exit 1)
+	cd $(API) && uv run safarnama-stops load --map ../../.routing/pakistan.osm.pbf --map-date $(ROUTING_MAP_DATE) --database-url $(LOCAL_DATABASE_URL)
+
+stops-report: ## Write docs/reports/stops-report.md (needs the routing engine)
+	mkdir -p docs/reports
+	cd $(API) && $(ROUTING_ENV) uv run safarnama-stops report --config ../../data/routing/report.yaml --output ../../docs/reports/stops-report.md --database-url $(LOCAL_DATABASE_URL) ../../data/curated/staging/*.yaml
 
 dev-api: ## Run the API with reload on http://127.0.0.1:8000
 	cd $(API) && $(ROUTING_ENV) SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000

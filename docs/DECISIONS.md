@@ -2,6 +2,28 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Stops along a route: 29 December 2026
+- **Status:** proposed, for owner review.
+- **Decision:**
+  - Stops come from the same OpenStreetMap file as the roads (ODbL, credit required). They live in their own `route_stops` table, and each load replaces them all. A load that looks incomplete is refused.
+  - Names are required except for fuel, charging and rest areas. Attractions need a Wikipedia or Wikidata entry. Hostels are left out.
+  - Viewpoints must be named after scenery or have a Wikidata entry. Many map "viewpoints" are private homes, some with a person's name and address. Any stop named after a house or street number is skipped. These rules reduce personal data but cannot catch every case.
+  - Distance from the route is a straight line. It is only for searching and must never be shown as driving distance.
+- **For task 3:** near the road does not mean easy to reach. In a test between Lahore and Islamabad, 14 of 60 nearby fuel stations and 10 of 21 rest areas added more than 10 minutes, often because they were on the other side of the motorway. Check the real detour with the routing engine before suggesting a stop.
+
+## Data labels stay internal: 29 December 2026
+- **Status:** accepted. **Owner:** product owner.
+- **Decision:** travellers no longer see verification, freshness or coverage labels, or "not stated" messages. They see a short reminder to check roads and weather, estimates marked as estimates, safety warnings, and a "Sources" list. Fictional test data is still labelled. The API still returns the full details.
+- **Replaces:** the Milestone 4 choice to show a verification status on every place, and "Records without a policy show as 'not assessed'" for traveller screens.
+
+## Live travel times: 29 December 2026
+- **Status:** accepted. **Owner:** product owner.
+- **Decision:** fixed travel times are fine during development. Real users must get travel times based on current conditions.
+- **Consequences:**
+  - A journey stores its stops, not its travel times. Times are calculated again each time it is opened.
+  - The live provider is not chosen. Google's Routes API is the leading option, but its [terms](https://cloud.google.com/maps-platform/terms/maps-service-terms) don't allow its results alongside a non-Google map. Using it means switching the map too.
+  - Google's distances and times must not be copied into our route report or used to adjust our own routing.
+
 ## Product foundation and Milestone 5: 29 December 2026
 - **Status:** accepted. **Owner:** product owner.
 - **Context:** the owner reviewed progress against the original vision. The app was a place catalogue, not yet a journey planner.
