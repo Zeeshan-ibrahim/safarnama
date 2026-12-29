@@ -1,5 +1,28 @@
+import { Info, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import type { ApiFailure } from "@/lib/api";
+
+const TONES = {
+  alert: { box: "bg-alert-tint", icon: "text-alert", Icon: TriangleAlert },
+  info: { box: "bg-lake-tint", icon: "text-lake", Icon: Info },
+};
+
+/** One short message: a safety warning or error, or something useful to know. */
+export function Message({
+  tone,
+  children,
+}: {
+  tone: keyof typeof TONES;
+  children: ReactNode;
+}) {
+  const { box, icon, Icon } = TONES[tone];
+  return (
+    <div className={`text-ink flex gap-3 rounded-lg p-4 text-sm ${box}`}>
+      <Icon aria-hidden="true" className={`size-5 shrink-0 ${icon}`} />
+      <div>{children}</div>
+    </div>
+  );
+}
 
 export function Notice({
   title,
@@ -9,8 +32,8 @@ export function Notice({
   children?: ReactNode;
 }) {
   return (
-    <div className="border-line bg-panel rounded-lg border p-5">
-      <h2 className="font-semibold">{title}</h2>
+    <div className="border-line rounded-lg border p-5">
+      <h2 className="text-subheading">{title}</h2>
       {children && <div className="text-muted mt-2 space-y-2">{children}</div>}
     </div>
   );

@@ -2,6 +2,20 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Design foundations and the screens folder: 29 December 2026
+- **Status:** the owner asked us to build from the supplied screens, starting with the foundations. The details below are proposed, for owner review.
+- **Decision:**
+  - Colours, type and control styles live in `apps/web/src/app/globals.css`. Components use the names there, never raw colours.
+  - Headings use Overpass and the interface uses Public Sans. Both are downloaded when the app is built and served by us. The Urdu name is drawn as an outline, so the large Urdu font isn't sent.
+  - Icons come from `lucide-react` (ISC licence).
+  - Only stops use the kilometre-stone shape, apart from the logo. The start has no number, so the first stop after it is 1.
+  - Place pictures are drawn from terrain by category. They show a kind of place, never the real one.
+  - The map uses one OpenFreeMap style, recoloured for light and dark in `map-style.ts`. Borders are still hidden. **Country and region names are now hidden too,** as in the designs.
+- **Differences from the designs:** map relief is soft and fades out when you zoom in, because detailed relief needs another data source. Times keep the word "estimate". Navigation shows only pages that exist.
+- **Built with the screen that first needs them:** place search, option cards, number stepper, dialog, undo message, view switch, danger button and grouped markers.
+- **The `screens/` folder** is 142 MB, so Git ignores it. The owner will delete it when it is no longer needed.
+- **Mobile app:** the owner is considering one. It stays outside the MVP until approved. Planning rules stay in the API, so a mobile app could use them unchanged.
+
 ## Journey map screen: 29 December 2026
 - **Status:** proposed, for owner review.
 - **Decision:**
@@ -9,7 +23,7 @@ Add newest accepted decisions at the top with date, status, context, decision, c
   - The map and the itinerary share one selected id. Neither keeps its own selection.
   - What is around a stop appears on the map only while that stop is open. Each break shows one choice until its drive is open.
   - Orange means "selected" and nothing else.
-  - **No borders are drawn.** The map data marks some borders here as disputed, so we hide them all. Region names still show.
+  - **No borders are drawn.** The map data marks some borders here as disputed, so we hide them all. Country and region names are hidden too (see the entry above).
   - Route lines are simplified by a few metres for drawing. Distances and times always come from the planner.
   - MapLibre and OpenFreeMap are used in one file, `map-canvas.tsx`, so the map provider can be replaced.
 - **Limits:** needs the routing engine, so it won't show routes on Vercel yet. The map needs WebGL 2; without it, the itinerary still works.

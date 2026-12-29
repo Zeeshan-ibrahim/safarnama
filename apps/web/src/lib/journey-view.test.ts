@@ -2,6 +2,15 @@ import { testJourney } from "@/journey-test-data";
 import { focusPoints, legItems, toView, warningText } from "./journey-view";
 
 describe("toView", () => {
+  it("numbers stops from the first one after the start", () => {
+    const { stops } = toView(testJourney());
+    expect(stops.map((s) => [s.role, s.number])).toEqual([
+      ["start", 0],
+      ...stops.slice(1, -1).map((_, i) => ["stop", i + 1]),
+      ["end", stops.length - 1],
+    ]);
+  });
+
   it("adds up what people see on each drive", () => {
     const view = toView(testJourney());
     expect(view.legs.map((l) => [l.km, l.minutes])).toEqual([

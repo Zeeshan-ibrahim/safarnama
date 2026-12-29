@@ -1,77 +1,161 @@
-import type { ReactNode } from "react";
+import {
+  BedDouble,
+  Binoculars,
+  Building2,
+  Castle,
+  CircleDot,
+  Coffee,
+  Fuel,
+  Landmark,
+  type LucideIcon,
+  MapPin,
+  PlugZap,
+  TriangleAlert,
+  Utensils,
+  Waves,
+} from "lucide-react";
 import {
   type Item,
   type ItemKind,
   KIND_LABELS,
+  nightsLabel,
   type StopView,
 } from "@/lib/journey-view";
 
-// 24 × 24 outlines, so that kinds differ by shape and not only by colour.
-const ICONS: Record<ItemKind, ReactNode> = {
-  fuel: (
-    <path d="M5 20V5h8v15M3 20h12M7 9h4M13 12h2v5a1.5 1.5 0 0 0 3 0V9l-3-3" />
-  ),
-  charging: <path d="M13 3 6 13h5l-1 8 8-11h-5z" />,
-  food: <path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21V3c-3 2-3 8 0 10" />,
-  rest_area: <path d="M6 19V5h6a4 4 0 0 1 0 8H6" />,
-  viewpoint: (
-    <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zm10-2.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z" />
-  ),
-  attraction: (
-    <path d="m12 4 2.4 5 5.6.7-4.1 3.800 1.1 5.5-5-2.800L7 19l1.1-5.5L4 9.700 9.600 9z" />
-  ),
-  stay: <path d="M3 19V6M3 16h18v3M21 16v-3a3 3 0 0 0-3-3h-7v6M7 13h.01" />,
-  town: <path d="M4 20V10l5-4 5 4v10M14 20v-7h6v7M2 20h20M9 14v2" />,
-  destination: <path d="M6 21V4h11l-2 4 2 4H6" />,
-  pass: <path d="M12 4 2.5 20h19zM12 10v5M12 17.5v.01" />,
+const ICONS: Record<ItemKind, LucideIcon> = {
+  fuel: Fuel,
+  charging: PlugZap,
+  food: Utensils,
+  rest_area: Coffee,
+  viewpoint: Binoculars,
+  attraction: Landmark,
+  stay: BedDouble,
+  town: Building2,
+  destination: MapPin,
+  pass: TriangleAlert,
 };
 
-export function KindIcon({
-  kind,
-  className = "size-4",
+const TONES = {
+  pine: { edge: "fill-page stroke-pine", icon: "text-pine" },
+  lake: { edge: "fill-page stroke-lake", icon: "text-lake" },
+  alert: { edge: "fill-page stroke-alert", icon: "text-alert" },
+  seen: { edge: "fill-pine-tint stroke-pine", icon: "text-pine" },
+  selected: { edge: "fill-selected stroke-selected", icon: "text-on-selected" },
+};
+
+/** Kinds differ by icon first and by colour second. */
+function look(item: Item): { Icon: LucideIcon; tone: keyof typeof TONES } {
+  const type = item.type?.toLowerCase() ?? "";
+  if (item.kind === "pass") return { Icon: TriangleAlert, tone: "alert" };
+  if (type.includes("lake")) return { Icon: Waves, tone: "lake" };
+  if (/fort|palace|castle/.test(type)) return { Icon: Castle, tone: "pine" };
+  return {
+    Icon: ICONS[item.kind],
+    tone: item.kind === "viewpoint" ? "lake" : "pine",
+  };
+}
+
+interface State {
+  selected: boolean;
+  hovered: boolean;
+  seen: boolean;
+}
+
+// A roadside kilometre stone: rounded top, flat base. Nothing else uses this shape.
+const STONE = "M2 38V16a14 14 0 0 1 28 0v22z";
+
+const grow = ({ selected, hovered }: State) =>
+  `origin-bottom overflow-visible transition-transform motion-reduce:transition-none ${selected ? "scale-[1.18]" : hovered ? "scale-110" : ""}`;
+
+function IconStone({
+  Icon,
+  tone,
+  className,
 }: {
-  kind: ItemKind;
-  className?: string;
+  Icon: LucideIcon;
+  tone: keyof typeof TONES;
+  className: string;
 }) {
+  const { edge, icon } = TONES[tone];
   return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      {ICONS[kind]}
+    <svg viewBox="0 0 32 40" aria-hidden="true" className={className}>
+      <path d={STONE} strokeWidth={6} className="fill-page stroke-page" />
+      <path
+        d={STONE}
+        strokeWidth={2.5}
+        strokeLinejoin="round"
+        className={edge}
+      />
+      <Icon x={7.5} y={8.5} width={17} height={17} className={icon} />
     </svg>
   );
 }
 
-/** A roadside kilometre stone: rounded top, flat base. */
-export function Stone({
-  number,
-  selected,
-  hovered = false,
-}: {
-  number: number;
-  selected: boolean;
-  hovered?: boolean;
-}) {
+export function ItemStone({ item, ...state }: State & { item: Item }) {
+  const { Icon, tone } = look(item);
   return (
-    <span
-      aria-hidden="true"
-      className={`border-page flex h-9 w-8 items-center justify-center rounded-t-full rounded-b-sm border-2 text-sm font-bold ${selected ? "bg-selected text-on-selected" : "bg-accent text-page"} ${hovered ? "ring-accent ring-2" : ""}`}
-    >
-      {number}
-    </span>
+    <IconStone
+      Icon={Icon}
+      tone={state.selected ? "selected" : state.seen ? "seen" : tone}
+      className={`h-[35px] w-7 ${grow(state)}`}
+    />
   );
 }
 
-export interface MarkerState {
-  selected: boolean;
-  hovered: boolean;
+export function StopStone({ stop, ...state }: State & { stop: StopView }) {
+  const size = `h-10 w-8 ${grow(state)}`;
+  const { selected, seen } = state;
+  if (stop.role === "start") {
+    return (
+      <IconStone
+        Icon={CircleDot}
+        tone={selected ? "selected" : seen ? "seen" : "pine"}
+        className={size}
+      />
+    );
+  }
+  const solid = !selected && !seen;
+  const ink = selected ? "fill-on-selected" : solid ? "fill-page" : "fill-pine";
+  return (
+    <svg viewBox="0 0 32 40" aria-hidden="true" className={size}>
+      <path d={STONE} strokeWidth={6} className="fill-page stroke-page" />
+      <path
+        d={STONE}
+        strokeWidth={2.5}
+        className={
+          solid
+            ? "fill-pine stroke-pine"
+            : TONES[selected ? "selected" : "seen"].edge
+        }
+      />
+      <text
+        x={16}
+        y={24}
+        textAnchor="middle"
+        className={`font-heading text-[18px] font-extrabold ${ink}`}
+      >
+        {stop.number}
+      </text>
+      {/* A band at the base: thin for a night's stay, thick for the end of the journey. */}
+      {stop.role === "end" ? (
+        <rect x={3} y={32} width={26} height={5} className={ink} />
+      ) : (
+        stop.nights > 0 && (
+          <rect
+            x={3}
+            y={34}
+            width={26}
+            height={2.5}
+            opacity={0.6}
+            className={ink}
+          />
+        )
+      )}
+    </svg>
+  );
+}
+
+export interface MarkerProps extends State {
   onSelect: () => void;
   onHover: (over: boolean) => void;
 }
@@ -83,57 +167,68 @@ const hoverHandlers = (onHover: (over: boolean) => void) => ({
   onBlur: () => onHover(false),
 });
 
+const MARKER =
+  "relative flex min-h-11 min-w-11 cursor-pointer items-end justify-center";
+// Outlined in the page colour, so a name stays readable over roads and relief.
+const NAME =
+  "text-ink pointer-events-none absolute top-1/2 -translate-y-1/2 text-sm leading-tight whitespace-nowrap [paint-order:stroke] [-webkit-text-stroke:4px_var(--page)]";
+const SIDES = { left: "right-full text-right", right: "left-full text-left" };
+
+export const roleLabel = (stop: StopView) =>
+  stop.role === "start"
+    ? "Start"
+    : stop.nights > 0
+      ? nightsLabel(stop.nights)
+      : stop.role === "end"
+        ? "End"
+        : null;
+
 export function StopMarker({
   stop,
-  selected,
-  hovered,
   onSelect,
   onHover,
-}: MarkerState & { stop: StopView }) {
+  ...state
+}: MarkerProps & { stop: StopView }) {
+  const place = stop.role === "start" ? "Start" : `Stop ${stop.number}`;
   return (
     <button
       type="button"
-      aria-pressed={selected}
-      aria-label={`Stop ${stop.number}: ${stop.name}`}
+      aria-pressed={state.selected}
+      aria-label={`${place}: ${stop.name}`}
       onClick={onSelect}
       {...hoverHandlers(onHover)}
-      className={`flex min-w-11 cursor-pointer flex-col items-center drop-shadow-md transition-transform motion-reduce:transition-none ${selected || hovered ? "-translate-y-1" : ""}`}
+      className={MARKER}
     >
-      <span className="bg-page text-ink mb-1 rounded px-1.5 py-0.5 text-xs font-semibold">
-        {stop.name}
+      <StopStone stop={stop} {...state} />
+      <span className={`${NAME} ${SIDES[stop.nameSide]}`}>
+        <span className="block text-base font-bold">{stop.name}</span>
+        {roleLabel(stop)}
       </span>
-      <Stone number={stop.number} selected={selected} hovered={hovered} />
     </button>
   );
 }
 
 export function ItemMarker({
   item,
-  selected,
-  hovered,
   onSelect,
   onHover,
-}: MarkerState & { item: Item }) {
-  const colour = selected
-    ? "bg-selected text-on-selected border-on-selected scale-125"
-    : item.alert
-      ? "bg-alert text-page border-page"
-      : `bg-page border-current ${item.kind === "viewpoint" ? "text-lake" : "text-accent"}`;
+  ...state
+}: MarkerProps & { item: Item }) {
   return (
     <button
       type="button"
-      aria-pressed={selected}
+      aria-pressed={state.selected}
       aria-label={`${KIND_LABELS[item.kind]}: ${item.name}`}
-      title={item.name}
       onClick={onSelect}
       {...hoverHandlers(onHover)}
-      className="flex size-11 cursor-pointer items-center justify-center"
+      className={MARKER}
     >
-      <span
-        className={`flex size-7 items-center justify-center rounded-full border-2 shadow transition-transform motion-reduce:transition-none ${colour} ${hovered && !selected ? "ring-accent scale-110 ring-2" : ""}`}
-      >
-        <KindIcon kind={item.kind} />
-      </span>
+      <ItemStone item={item} {...state} />
+      {(state.selected || state.hovered || item.kind === "pass") && (
+        <span className={`${NAME} ${SIDES.right} font-medium`}>
+          {item.name}
+        </span>
+      )}
     </button>
   );
 }

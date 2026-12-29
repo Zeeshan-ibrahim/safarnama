@@ -1,7 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { CloudSun } from "lucide-react";
+import { Overpass, Public_Sans } from "next/font/google";
 import type { ReactNode } from "react";
+import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
+
+// Downloaded when the app is built and served by us, never requested from Google by a visitor.
+const overpass = Overpass({ subsets: ["latin"], variable: "--font-overpass" });
+const publicSans = Public_Sans({
+  subsets: ["latin"],
+  variable: "--font-public-sans",
+});
 
 export const metadata: Metadata = {
   title: { default: "Safarnama", template: "%s | Safarnama" },
@@ -10,7 +19,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={`${overpass.variable} ${publicSans.variable}`}>
       <body className="flex min-h-screen flex-col antialiased">
         <a
           href="#main"
@@ -18,22 +27,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Skip to content
         </a>
-        <header className="border-line border-b">
-          <div className="mx-auto max-w-5xl px-4 py-4">
-            <Link href="/" className="text-accent text-xl font-semibold">
-              Safarnama
-            </Link>
-          </div>
-        </header>
+        <SiteHeader />
         <main
           id="main"
           tabIndex={-1}
-          className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 outline-none"
+          className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 outline-none sm:px-6 sm:py-10"
         >
           {children}
         </main>
-        <footer className="border-line border-t">
-          <p className="text-muted mx-auto max-w-5xl px-4 py-6 text-sm">
+        <footer className="bg-panel">
+          <p className="text-muted mx-auto flex max-w-6xl items-center gap-2 px-4 py-8 text-sm sm:px-6">
+            <CloudSun aria-hidden="true" className="size-5 shrink-0" />
             Check roads and weather before you travel.
           </p>
         </footer>

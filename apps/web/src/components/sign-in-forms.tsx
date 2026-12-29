@@ -1,20 +1,16 @@
 "use client";
 
 import { useActionState } from "react";
+import { Message } from "./notice";
 import type { SignInState } from "@/app/review/actions";
 
-const FIELD =
-  "mt-1 block w-full rounded-md border border-field bg-page px-3 py-2 font-normal";
-const FORM = "border-line mt-6 max-w-md space-y-4 rounded-lg border p-5";
-const LABEL = "block text-sm font-medium";
+const FIELD = "field mt-1.5";
+const FORM = "border-line mt-6 max-w-md space-y-4 rounded-2xl border p-5";
+const LABEL = "label";
 
 function Submit({ pending, children }: { pending: boolean; children: string }) {
   return (
-    <button
-      type="submit"
-      disabled={pending}
-      className="bg-accent text-page rounded-md px-4 py-2 font-medium disabled:opacity-60"
-    >
+    <button type="submit" disabled={pending} className="btn btn-main">
       {pending ? "Please wait…" : children}
     </button>
   );
@@ -23,9 +19,9 @@ function Submit({ pending, children }: { pending: boolean; children: string }) {
 function FormError({ message }: { message: string | null }) {
   return (
     message && (
-      <p role="alert" className="font-medium">
-        {message}
-      </p>
+      <div role="alert">
+        <Message tone="alert">{message}</Message>
+      </div>
     )
   );
 }

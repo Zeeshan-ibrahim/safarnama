@@ -128,7 +128,7 @@ export function DestinationView({
       <Link href="/" className="link">
         All destinations
       </Link>
-      <h1 className="mt-4 text-3xl font-semibold">{d.name}</h1>
+      <h1 className="text-title mt-4">{d.name}</h1>
       <Aliases names={d.aliases} />
       {d.is_synthetic && (
         <div className="mt-3">
@@ -148,7 +148,7 @@ export function DestinationView({
 
       {d.attractions.length > 0 && (
         <>
-          <h2 className="mt-10 mb-4 text-2xl font-semibold">Attractions</h2>
+          <h2 className="text-heading mt-10 mb-4">Attractions</h2>
           <ul>
             {d.attractions.map((a) => (
               <AttractionItem key={a.slug} attraction={a} />

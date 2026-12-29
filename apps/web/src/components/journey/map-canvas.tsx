@@ -10,12 +10,13 @@ import {
   LngLatBounds,
   Map as LibreMap,
   Marker,
-  NavigationControl,
   setWorkerUrl,
 } from "maplibre-gl";
+import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { LonLat } from "@/lib/journey";
+import { quietStyle } from "./map-style";
 
 export interface MapLine {
   id: string;
@@ -25,7 +26,7 @@ export interface MapLine {
 export interface MapMarker {
   id: string;
   position: LonLat;
-  anchor: "bottom" | "center";
+  main: boolean; // a stop of the journey, which the whole view must include
   layer: number; // higher is drawn on top
   content: ReactNode;
 }
@@ -42,15 +43,20 @@ export interface MapCanvasProps {
   onError: () => void;
 }
 
-const STYLES = "https://tiles.openfreemap.org/styles";
+const STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const ROUTE = "journey-route";
-// Room for the buttons and for the name above a marker.
-const PADDING = { top: 110, right: 60, bottom: 50, left: 60 };
+// Room for the buttons and for the names beside the markers.
+const PADDING = { top: 70, right: 110, bottom: 40, left: 100 };
 const DARK = "(prefers-color-scheme: dark)";
 
 setWorkerUrl(`/maplibre/${getVersion()}/maplibre-gl-worker.mjs`);
 
-const styleUrl = (dark: boolean) => `${STYLES}/${dark ? "dark" : "liberty"}`;
+function applyStyle(map: LibreMap, dark: boolean) {
+  map.setStyle(STYLE, {
+    diff: false,
+    transformStyle: (_, next) => quietStyle(next, dark),
+  });
+}
 
 function boundsOf(points: LonLat[]): LngLatBounds {
   return points.reduce((bounds, p) => bounds.extend(p), new LngLatBounds());
@@ -69,15 +75,6 @@ function routeData(lines: MapLine[]) {
   };
 }
 
-/** Borders here are disputed, so we don't draw any until the owner decides how to. */
-function hideBorders(map: LibreMap) {
-  for (const layer of map.getStyle().layers) {
-    if ("source-layer" in layer && layer["source-layer"] === "boundary") {
-      map.setLayoutProperty(layer.id, "visibility", "none");
-    }
-  }
-}
-
 function addRoute(map: LibreMap, lines: MapLine[], dark: boolean) {
   if (map.getSource(ROUTE)) return;
   map.addSource(ROUTE, { type: "geojson", data: routeData(lines) });
@@ -92,7 +89,7 @@ function addRoute(map: LibreMap, lines: MapLine[], dark: boolean) {
       type: "line",
       source: ROUTE,
       layout,
-      paint: { "line-color": dark ? "#111613" : "#ffffff", "line-width": 9 },
+      paint: { "line-color": dark ? "#111613" : "#ffffff", "line-width": 10 },
     },
     names,
   );
@@ -102,7 +99,7 @@ function addRoute(map: LibreMap, lines: MapLine[], dark: boolean) {
       type: "line",
       source: ROUTE,
       layout,
-      paint: { "line-color": dark ? "#7fd6a9" : "#0b5d3b", "line-width": 4 },
+      paint: { "line-color": dark ? "#7fd6a9" : "#0b5d3b", "line-width": 5 },
     },
     names,
   );
@@ -112,16 +109,16 @@ function PlacedMarker({ map, marker }: { map: LibreMap; marker: MapMarker }) {
   const [element] = useState(() => document.createElement("div"));
   const placed = useRef<Marker | null>(null);
   const [lon, lat] = marker.position;
-  const { anchor, layer } = marker;
+  const { layer } = marker;
 
   useEffect(() => {
-    placed.current = new Marker({ element, anchor })
+    placed.current = new Marker({ element, anchor: "bottom" })
       .setLngLat([lon, lat])
       .addTo(map);
     return () => {
       placed.current?.remove();
     };
-  }, [map, element, anchor, lon, lat]);
+  }, [map, element, lon, lat]);
 
   useEffect(() => {
     placed.current?.getElement().style.setProperty("z-index", String(layer));
@@ -151,7 +148,6 @@ export default function MapCanvas(props: MapCanvasProps) {
     try {
       created = new LibreMap({
         container: container.current,
-        style: styleUrl(dark.matches),
         bounds: boundsOf(latest.current.markers.map((m) => m.position)),
         fitBoundsOptions: { padding: PADDING },
         attributionControl: { compact: false },
@@ -163,13 +159,8 @@ export default function MapCanvas(props: MapCanvasProps) {
       return;
     }
     created.touchZoomRotate.disableRotation();
-    created.addControl(
-      new NavigationControl({ showCompass: false }),
-      "top-right",
-    );
     created.on("style.load", () => {
       ready = true;
-      hideBorders(created);
       addRoute(created, latest.current.lines, dark.matches);
       setStyled((n) => n + 1);
     });
@@ -193,7 +184,8 @@ export default function MapCanvas(props: MapCanvasProps) {
     created.on("mouseleave", ROUTE, () => {
       created.getCanvas().style.cursor = "";
     });
-    const changeStyle = () => created.setStyle(styleUrl(dark.matches));
+    const changeStyle = () => applyStyle(created, dark.matches);
+    changeStyle();
     dark.addEventListener("change", changeStyle);
     setMap(created);
     return () => {
@@ -213,8 +205,8 @@ export default function MapCanvas(props: MapCanvasProps) {
     map.setPaintProperty(ROUTE, "line-width", [
       "case",
       ["==", ["get", "id"], selectedLine ?? ""],
-      7,
-      4,
+      8,
+      5,
     ]);
   }, [map, styled, selectedLine]);
 
@@ -231,7 +223,7 @@ export default function MapCanvas(props: MapCanvasProps) {
     if (last.overview !== overview) {
       before.current = null;
       const points = latest.current.markers
-        .filter((m) => m.anchor === "bottom")
+        .filter((m) => m.main)
         .map((m) => m.position);
       map.fitBounds(boundsOf(points), { padding: PADDING });
       return;
@@ -261,6 +253,24 @@ export default function MapCanvas(props: MapCanvasProps) {
         markers.map((marker) => (
           <PlacedMarker key={marker.id} map={map} marker={marker} />
         ))}
+      <div className="bg-page absolute top-3 right-3 z-40 hidden flex-col rounded-lg shadow-md md:flex">
+        <button
+          type="button"
+          aria-label="Zoom in"
+          onClick={() => map?.zoomIn()}
+          className="hover:bg-panel border-line flex size-11 cursor-pointer items-center justify-center rounded-t-lg border-b"
+        >
+          <Plus aria-hidden="true" className="size-5" />
+        </button>
+        <button
+          type="button"
+          aria-label="Zoom out"
+          onClick={() => map?.zoomOut()}
+          className="hover:bg-panel flex size-11 cursor-pointer items-center justify-center rounded-b-lg"
+        >
+          <Minus aria-hidden="true" className="size-5" />
+        </button>
+      </div>
     </div>
   );
 }

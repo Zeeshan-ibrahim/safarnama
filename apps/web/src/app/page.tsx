@@ -30,7 +30,7 @@ async function Discovery({ filters }: { filters: Filters }) {
     <>
       <FilterForm filters={filters} regions={regions.data} tags={tags.data} />
       <section aria-labelledby="results-heading" className="mt-8">
-        <h2 id="results-heading" className="mb-2 text-2xl font-semibold">
+        <h2 id="results-heading" className="text-heading mb-2">
           Destinations
         </h2>
         <Suspense
@@ -52,7 +52,7 @@ export default async function HomePage({
   const filters = parseFilters(await searchParams);
   return (
     <>
-      <h1 className="text-3xl font-semibold">Find a place to go in Pakistan</h1>
+      <h1 className="text-title">Find a place to go in Pakistan</h1>
       <p className="text-muted mt-2 mb-6 max-w-2xl">
         Browse destinations and the attractions around them, or{" "}
         <Link href="/journey" className="link">

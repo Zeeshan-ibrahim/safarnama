@@ -18,8 +18,7 @@ export const metadata: Metadata = {
   robots: { index: false },
 };
 
-const FIELD =
-  "mt-1 block w-full rounded-md border border-field bg-page px-3 py-2";
+const FIELD = "field mt-1.5";
 
 async function Stops({
   drives,
@@ -36,10 +35,10 @@ async function Stops({
       <Form
         action="/review"
         key={`${drive} ${kind}`}
-        className="border-line bg-panel mb-6 grid items-end gap-4 rounded-lg border p-4 sm:grid-cols-[1fr_1fr_auto]"
+        className="mb-6 grid items-end gap-4 sm:grid-cols-[1fr_1fr_auto]"
       >
         <input type="hidden" name="type" value="stop" />
-        <label className="text-sm font-medium">
+        <label className="label">
           Along which drive?
           <select name="drive" defaultValue={drive} className={FIELD}>
             {drives.map((d) => (
@@ -49,7 +48,7 @@ async function Stops({
             ))}
           </select>
         </label>
-        <label className="text-sm font-medium">
+        <label className="label">
           What kind?
           <select name="kind" defaultValue={kind} className={FIELD}>
             {Object.entries(STOP_KINDS).map(([value, label]) => (
@@ -59,10 +58,7 @@ async function Stops({
             ))}
           </select>
         </label>
-        <button
-          type="submit"
-          className="bg-accent text-page rounded-md px-4 py-2 font-medium"
-        >
+        <button type="submit" className="btn btn-main">
           Show stops
         </button>
       </Form>
@@ -111,14 +107,14 @@ export default async function ReviewPage({
   return (
     <>
       {reviewer.ok && <ReviewerBar name={reviewer.data.name} />}
-      <h1 className="text-3xl font-semibold">Check our travel data</h1>
+      <h1 className="text-title">Check our travel data</h1>
       <p className="text-muted mt-2 max-w-2xl">
         Pick something, check it, and confirm or correct it. What you confirm is
         used in Safarnama straight away.
       </p>
       <nav
         aria-label="What to check"
-        className="border-line mt-6 mb-6 flex flex-wrap gap-x-6 gap-y-2 border-b pb-3"
+        className="border-line mt-6 mb-6 flex flex-wrap gap-x-2 border-b"
       >
         {TABS.map(({ type, label }) => {
           const open = items.filter(
@@ -129,10 +125,15 @@ export default async function ReviewPage({
               key={type}
               href={listHref(type)}
               aria-current={type === tab.type ? "page" : undefined}
-              className="aria-[current]:text-accent aria-[current]:font-semibold aria-[current]:underline aria-[current]:underline-offset-8"
+              className="group aria-[current]:border-pine aria-[current]:text-pine hover:text-pine -mb-px flex min-h-11 items-center gap-2 border-b-[3px] border-transparent px-3 aria-[current]:font-semibold"
             >
               {label}
-              {type !== "stop" && ` (${open} to check)`}
+              {type !== "stop" && (
+                <span className="bg-panel group-aria-[current]:bg-pine-tint rounded-md px-1.5 text-sm font-semibold tabular-nums">
+                  {open}
+                  <span className="sr-only"> to check</span>
+                </span>
+              )}
             </Link>
           );
         })}

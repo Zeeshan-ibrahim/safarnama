@@ -8,7 +8,8 @@ import type {
 import { type Filters, hasFilters, pageHref } from "@/lib/filters";
 import { reasonLines } from "@/lib/format";
 import { SyntheticBadge } from "./data-status";
-import { Notice, ServiceUnavailable } from "./notice";
+import { Message, Notice, ServiceUnavailable } from "./notice";
+import { PlaceArt } from "./place-art";
 
 function DestinationCard({
   destination: d,
@@ -19,32 +20,42 @@ function DestinationCard({
 }) {
   const reasons = reasonLines(d.match_reasons, tags);
   return (
-    <li className="border-line focus-within:border-accent hover:border-accent relative flex flex-col rounded-lg border p-5">
-      <h3 className="text-lg font-semibold">
+    <li className="group relative flex flex-col">
+      <PlaceArt
+        category={d.category}
+        seed={d.slug}
+        className="aspect-[8/5] w-full rounded-2xl"
+      />
+      <h3 className="text-subheading mt-3">
         {/* The link's ::after covers the card, so all of it is clickable. */}
         <Link
           href={`/destinations/${d.slug}`}
-          className="after:absolute after:inset-0"
+          className="underline-offset-4 group-hover:underline after:absolute after:inset-0"
         >
           {d.name}
         </Link>
       </h3>
-      <p className="text-muted mt-1">
-        {[d.region.name, d.category].filter(Boolean).join(" · ")}
+      <p className="text-muted mt-0.5 text-sm">
+        {[d.category, d.region.name].filter(Boolean).map((fact, i) => (
+          <span key={fact} className="inline-block first-letter:uppercase">
+            {i > 0 && "\u00a0· "}
+            {fact}
+          </span>
+        ))}
       </p>
       {d.attraction_count > 0 && (
-        <p className="mt-3">
+        <p className="mt-0.5 text-sm">
           {d.attraction_count}{" "}
           {d.attraction_count === 1 ? "attraction" : "attractions"}
         </p>
       )}
       {reasons.map((line) => (
-        <p key={line} className="mt-1 text-sm">
+        <p key={line} className="mt-0.5 text-sm">
           {line}
         </p>
       ))}
       {d.is_synthetic && (
-        <div className="mt-auto pt-4">
+        <div className="pt-2">
           <SyntheticBadge />
         </div>
       )}
@@ -124,12 +135,14 @@ export function Results({
           `, showing ${offset + 1} to ${offset + items.length}`}
       </p>
       {unknownSeason && (
-        <p className="mt-2">
-          We don&apos;t know the season for some of these places, so they may
-          not be open that month.
-        </p>
+        <div className="mt-3">
+          <Message tone="info">
+            We don&apos;t know the season for some of these places, so they may
+            not be open that month.
+          </Message>
+        </div>
       )}
-      <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-5 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((d) => (
           <DestinationCard key={d.slug} destination={d} tags={tags} />
         ))}

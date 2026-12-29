@@ -4,8 +4,7 @@ import type { RegionWithCount, Tag } from "@/lib/api";
 import { type Filters, hasFilters } from "@/lib/filters";
 import { MONTHS } from "@/lib/format";
 
-const FIELD =
-  "mt-1 block w-full rounded-md border border-field bg-page px-3 py-2";
+const FIELD = "field mt-1.5";
 
 export function FilterForm({
   filters,
@@ -23,10 +22,9 @@ export function FilterForm({
       key={JSON.stringify(filters)}
       role="search"
       aria-label="Destinations"
-      className="border-line bg-panel rounded-lg border p-4 sm:p-5"
     >
       <div className="grid gap-4 sm:grid-cols-3">
-        <label className="text-sm font-medium">
+        <label className="label">
           Place name
           <input
             type="search"
@@ -36,7 +34,7 @@ export function FilterForm({
             className={FIELD}
           />
         </label>
-        <label className="text-sm font-medium">
+        <label className="label">
           Region
           <select name="region" defaultValue={filters.region} className={FIELD}>
             <option value="">All regions</option>
@@ -47,7 +45,7 @@ export function FilterForm({
             ))}
           </select>
         </label>
-        <label className="text-sm font-medium">
+        <label className="label">
           Month of travel
           <select name="month" defaultValue={filters.month} className={FIELD}>
             <option value="">Any month</option>
@@ -61,18 +59,19 @@ export function FilterForm({
       </div>
       {tags.length > 0 && (
         <fieldset className="mt-4">
-          <legend className="text-sm font-medium">
-            Interests (matches any)
-          </legend>
-          <div className="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+          <legend className="label">Interests (matches any)</legend>
+          <div className="mt-2 flex flex-wrap gap-x-5">
             {tags.map((tag) => (
-              <label key={tag.slug} className="flex items-center gap-2">
+              <label
+                key={tag.slug}
+                className="flex min-h-11 items-center gap-2"
+              >
                 <input
                   type="checkbox"
                   name="tag"
                   value={tag.slug}
                   defaultChecked={filters.tags.includes(tag.slug)}
-                  className="accent-accent size-4"
+                  className="accent-pine size-5"
                 />
                 {tag.label}
               </label>
@@ -81,10 +80,7 @@ export function FilterForm({
         </fieldset>
       )}
       <div className="mt-4 flex items-center gap-5">
-        <button
-          type="submit"
-          className="bg-accent text-page rounded-md px-4 py-2 font-medium"
-        >
+        <button type="submit" className="btn btn-main">
           Search
         </button>
         {hasFilters(filters) && (

@@ -5,12 +5,12 @@ import { type ReviewItem, STATUS_LABEL } from "@/lib/review";
 export function StatusBadge({ status }: { status: ReviewItem["status"] }) {
   const style = {
     open: "border-field border",
-    confirmed: "bg-accent text-page",
+    confirmed: "bg-pine text-page",
     problem: "bg-ink text-page",
   }[status];
   return (
     <span
-      className={`inline-block shrink-0 rounded px-2 py-0.5 text-xs font-medium ${style}`}
+      className={`inline-block shrink-0 rounded-md px-2 py-0.5 text-xs font-medium ${style}`}
     >
       {STATUS_LABEL[status]}
     </span>

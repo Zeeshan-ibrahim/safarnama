@@ -39,7 +39,7 @@ export default async function ReviewItemPage({
         Back to the list
       </Link>
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-3xl font-semibold">{item.title}</h1>
+        <h1 className="text-title">{item.title}</h1>
         <StatusBadge status={item.status} />
       </div>
       {item.subtitle && <p className="text-muted mt-1">{item.subtitle}</p>}

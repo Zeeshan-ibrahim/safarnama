@@ -29,7 +29,9 @@ export interface Item {
 
 export interface StopView {
   id: string; // "stop-0"
-  number: number;
+  role: "start" | "stop" | "end";
+  number: number; // counted from the first stop after the start
+  nameSide: "left" | "right"; // on the map, clear of the buttons at the top right
   name: string;
   localName: string | null;
   nights: number;
@@ -255,13 +257,18 @@ export function toView(journey: Journey): JourneyView {
       [...l.sights, ...l.breaks.flatMap((b) => b.options)].map((s) => s.ref),
     ),
   ]);
+  const last = journey.stops.length - 1;
+  const latitudes = journey.stops.map((s) => s.location.lat);
+  const middle = (Math.min(...latitudes) + Math.max(...latitudes)) / 2;
   const stops = journey.stops.map((stop, i): StopView => {
     const id = `stop-${i}`;
     const nearby = (infos: StopInfo[]) =>
       infos.filter((s) => !onRoute.has(s.ref)).map((s) => toItem(id, s));
     return {
       id,
-      number: i + 1,
+      role: i === 0 ? "start" : i === last ? "end" : "stop",
+      number: i,
+      nameSide: stop.location.lat > middle ? "left" : "right",
       name: names[i]!,
       localName: first(stop.local_name),
       nights: stop.nights,

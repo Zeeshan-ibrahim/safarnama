@@ -42,7 +42,9 @@
 | 7. Add places to a journey while browsing | To do |
 | 8. Final testing and polish | To do |
 
-**Next is task 5:** a few simple questions, so people can plan their own trip.
+**New designs:** we are now building from the supplied screens. The foundations are done: colours, fonts, logo, icons, map style, illustrations and controls.
+
+**Next is task 5:** the landing page and a few simple questions, so people can plan their own trip.
 
 The first route we are perfecting is Lahore, Islamabad, Naran, Hunza.
 
@@ -51,6 +53,7 @@ The first route we are perfecting is Lahore, Islamabad, Naran, Hunza.
 - **Before real users:** live travel times that reflect current conditions. We use fixed times while building.
 - **Milestone 6:** number of travellers, budget and a day-by-day plan.
 - **Milestone 7:** hotel details, accounts and saved trips.
+- **Under consideration:** a mobile app. It is not part of the first version yet.
 - **After that:** trip photos, timelines and journeys shared with others.
 
 Milestones 6 and 7 are proposals until they are approved.

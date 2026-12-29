@@ -19,7 +19,7 @@ export default async function SignInPage() {
   }
   return (
     <>
-      <h1 className="text-3xl font-semibold">Sign in to check travel data</h1>
+      <h1 className="text-title">Sign in to check travel data</h1>
       <p className="text-muted mt-2">
         For the Safarnama team. If you forgot your password, ask for a new link.
       </p>

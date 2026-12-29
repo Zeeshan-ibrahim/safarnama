@@ -60,7 +60,7 @@ export function History({ reviews }: { reviews: PastReview[] }) {
   if (reviews.length === 0) return null;
   return (
     <section aria-labelledby="history" className="mt-10">
-      <h2 id="history" className="text-xl font-semibold">
+      <h2 id="history" className="text-subheading">
         Earlier answers
       </h2>
       <ul className="mt-3 space-y-4">

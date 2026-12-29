@@ -1,4 +1,6 @@
-import { type ReactNode, useState } from "react";
+import { Car, ChevronDown } from "lucide-react";
+import { useState } from "react";
+import { Message } from "@/components/notice";
 import {
   type Item,
   type JourneyView,
@@ -6,29 +8,18 @@ import {
   kmLabel,
   legItems,
   type LegView,
-  nightsLabel,
   ownerOf,
   type StopView,
   timeLabel,
 } from "@/lib/journey-view";
-import { KindIcon, Stone } from "./markers";
+import { ItemStone, roleLabel, StopStone } from "./markers";
 
 export interface Selection {
   selected: string | null;
   hovered: string | null;
+  seen: ReadonlySet<string>;
   onSelect: (id: string | null) => void;
   onHover: (id: string | null) => void;
-}
-
-export function Alert({ children }: { children: ReactNode }) {
-  return (
-    <div className="bg-alert-tint text-ink flex gap-2 rounded-md p-3 text-sm">
-      <span className="text-alert mt-0.5 shrink-0">
-        <KindIcon kind="pass" />
-      </span>
-      <div>{children}</div>
-    </div>
-  );
 }
 
 const hoverProps = (id: string, onHover: Selection["onHover"]) => ({
@@ -38,20 +29,33 @@ const hoverProps = (id: string, onHover: Selection["onHover"]) => ({
   onBlur: () => onHover(null),
 });
 
-/** The apricot bar and tint match the marker on the map. */
+/** The apricot outline matches the marker on the map. */
 const rowClass = (selected: boolean, hovered: boolean) =>
-  `w-full cursor-pointer rounded-md text-left ${
+  `relative flex w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 rounded-lg border-2 px-3 py-2 text-left ${
     selected
-      ? "bg-selected text-on-selected"
-      : hovered
-        ? "bg-panel"
-        : "hover:bg-panel"
+      ? "border-selected bg-panel"
+      : `border-transparent ${hovered ? "bg-panel" : "hover:bg-panel"}`
   }`;
+
+// Every row leaves this much room on the left for the road and its stones.
+const RAIL = "relative pl-12";
+const STONE = "absolute -left-[50px] flex w-10 justify-center";
+
+/** The road down the side of the itinerary. Dotted where we don't know a road. */
+function Road({ className = "", known = true }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`absolute left-[18px] ${known ? "bg-pine w-1" : "border-field w-0 border-l-4 border-dotted"} ${className}`}
+    />
+  );
+}
 
 function ItemRow({
   item,
   selected,
   hovered,
+  seen,
   onSelect,
   onHover,
 }: Selection & { item: Item }) {
@@ -68,34 +72,37 @@ function ItemRow({
     .filter((fact) => fact && fact !== item.name)
     .join(" · ");
   return (
-    <li data-row={item.id}>
+    <li data-row={item.id} className={RAIL}>
       <button
         type="button"
         aria-pressed={isSelected}
         onClick={() => onSelect(isSelected ? null : item.id)}
         {...hoverProps(item.id, onHover)}
-        className={`${rowClass(isSelected, hovered === item.id)} flex min-h-11 items-center gap-3 px-2 py-1.5`}
+        className={`${rowClass(isSelected, hovered === item.id)} min-h-11`}
       >
-        <KindIcon kind={item.kind} className="size-5 shrink-0" />
-        <span>
-          <span className="block text-sm font-medium">{item.name}</span>
-          {facts && (
-            <span
-              className={`block text-xs first-letter:uppercase ${isSelected ? "" : "text-muted"}`}
-            >
-              {facts}
-            </span>
-          )}
+        <span className={`${STONE} top-0.5`}>
+          <ItemStone
+            item={item}
+            selected={isSelected}
+            hovered={hovered === item.id}
+            seen={seen.has(item.id)}
+          />
         </span>
+        <span className="font-medium">{item.name}</span>
+        {facts && (
+          <span className="text-muted text-sm first-letter:uppercase">
+            {facts}
+          </span>
+        )}
       </button>
       {isSelected && (
-        <div className="space-y-2 px-2 py-2 text-sm">
+        <div className="space-y-2 px-3 py-2 text-sm">
           {item.localName && item.localName !== item.name && (
             <p lang="ur" dir="auto">
               {item.localName}
             </p>
           )}
-          {item.alert && <Alert>{item.alert}</Alert>}
+          {item.alert && <Message tone="alert">{item.alert}</Message>}
           <a
             href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`}
             rel="noopener noreferrer"
@@ -123,7 +130,7 @@ function ItemGroup({
     all || items.findIndex((i) => i.id === selection.selected) >= SHOWN;
   return (
     <section className="mt-3">
-      <h3 className="px-2 text-sm font-semibold">{title}</h3>
+      <h3 className="mb-1 text-base font-bold">{title}</h3>
       <ul>
         {(open ? items : items.slice(0, SHOWN)).map((item) => (
           <ItemRow key={item.id} item={item} {...selection} />
@@ -133,7 +140,7 @@ function ItemGroup({
         <button
           type="button"
           onClick={() => setAll(true)}
-          className="link min-h-11 px-2 text-sm"
+          className="btn btn-quiet ml-12 text-sm"
         >
           Show {items.length - SHOWN} more
         </button>
@@ -145,34 +152,45 @@ function ItemGroup({
 function StopSection({
   stop,
   next,
+  previous,
   ...selection
-}: Selection & { stop: StopView; next: LegView | undefined }) {
-  const { selected, hovered, onSelect, onHover } = selection;
+}: Selection & {
+  stop: StopView;
+  next: LegView | undefined;
+  previous: LegView | undefined;
+}) {
+  const { selected, hovered, seen, onSelect, onHover } = selection;
   const isSelected = selected === stop.id;
+  const label = roleLabel(stop);
   const open = selected !== null && ownerOf(selected) === stop.id;
   const hasDetails = stop.sights.length + stop.stays.length > 0;
   return (
     <li data-row={stop.id} className="relative">
-      <button
-        type="button"
-        aria-pressed={isSelected}
-        aria-expanded={hasDetails ? open : undefined}
-        onClick={() => onSelect(isSelected ? null : stop.id)}
-        {...hoverProps(stop.id, onHover)}
-        className={`${rowClass(isSelected, hovered === stop.id)} flex items-center gap-3 p-1.5`}
-      >
-        <Stone number={stop.number} selected={isSelected} />
-        <span>
-          <span className="block font-semibold">{stop.name}</span>
-          {stop.nights > 0 && (
-            <span className={`text-sm ${isSelected ? "" : "text-muted"}`}>
-              {nightsLabel(stop.nights)}
-            </span>
-          )}
-        </span>
-      </button>
+      {previous && <Road known={!previous.problem} className="top-0 h-6" />}
+      {next && <Road known={!next.problem} className="top-6 bottom-0" />}
+      <div className={RAIL}>
+        <button
+          type="button"
+          aria-pressed={isSelected}
+          aria-expanded={hasDetails ? open : undefined}
+          onClick={() => onSelect(isSelected ? null : stop.id)}
+          {...hoverProps(stop.id, onHover)}
+          className={`${rowClass(isSelected, hovered === stop.id)} min-h-12`}
+        >
+          <span className={`${STONE} top-0`}>
+            <StopStone
+              stop={stop}
+              selected={isSelected}
+              hovered={hovered === stop.id}
+              seen={seen.has(stop.id)}
+            />
+          </span>
+          <span className="font-heading text-lg font-bold">{stop.name}</span>
+          {label && <span className="text-muted text-sm">{label}</span>}
+        </button>
+      </div>
       {open && (
-        <div className="ml-10 pb-3">
+        <div className="ml-12 pt-1 pb-3">
           <ItemGroup
             title="Things to see nearby"
             items={stop.sights}
@@ -187,7 +205,7 @@ function StopSection({
             <button
               type="button"
               onClick={() => onSelect(next.id)}
-              className="link min-h-11 px-2 text-sm"
+              className="btn btn-quiet ml-12 text-sm"
             >
               Drive on to {next.to}
             </button>
@@ -204,7 +222,8 @@ function LegSection({ leg, ...selection }: Selection & { leg: LegView }) {
   const open = selected !== null && ownerOf(selected) === leg.id;
   const count = legItems(leg).length;
   return (
-    <li data-row={leg.id} className="border-accent ml-5 border-l-4 pl-5">
+    <li data-row={leg.id} className={RAIL}>
+      <Road known={!leg.problem} className="inset-y-0" />
       <button
         type="button"
         aria-pressed={isSelected}
@@ -213,27 +232,32 @@ function LegSection({ leg, ...selection }: Selection & { leg: LegView }) {
         aria-describedby={`${leg.id}-facts`}
         onClick={() => onSelect(open ? null : leg.id)}
         {...hoverProps(leg.id, onHover)}
-        className={`min-h-11 w-full cursor-pointer rounded-md px-2 py-2 text-left text-sm ${
+        className={`min-h-11 w-full cursor-pointer rounded-lg px-3 py-3 text-left ${
           isSelected || hovered === leg.id ? "bg-panel" : "hover:bg-panel"
         }`}
       >
         <span id={`${leg.id}-facts`} className="block">
           {leg.problem ? (
-            <span className="text-alert">{leg.problem}</span>
+            leg.problem
           ) : (
-            <span className="tabular-nums">
+            <span className="flex items-center gap-2 tabular-nums">
+              <Car aria-hidden="true" className="text-muted size-5 shrink-0" />
               {[
                 leg.km !== null && kmLabel(leg.km),
                 leg.minutes !== null && timeLabel(leg.minutes, leg.confirmed),
               ]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(", ")}
             </span>
           )}
           {count > 0 && (
-            <span className="text-accent block font-medium">
+            <span className="text-pine mt-2 flex items-center gap-1 font-semibold">
               {open ? "Hide" : "Show"} {count} suggested{" "}
               {count === 1 ? "stop" : "stops"}
+              <ChevronDown
+                aria-hidden="true"
+                className={`size-5 ${open ? "rotate-180" : ""}`}
+              />
             </span>
           )}
         </span>
@@ -241,16 +265,18 @@ function LegSection({ leg, ...selection }: Selection & { leg: LegView }) {
       {leg.warnings.length > 0 && (
         <div className="space-y-2 py-1">
           {leg.warnings.map((text) => (
-            <Alert key={text}>{text}</Alert>
+            <Message key={text} tone="alert">
+              {text}
+            </Message>
           ))}
         </div>
       )}
       {open && (
-        <ol className="pb-2">
+        <ol className="-ml-12 pb-2">
           {leg.pauses.map((pause) => (
             <li key={pause.options[0]!.id} className="mt-2">
               {pause.title && (
-                <h3 className="text-muted px-2 text-xs font-semibold">
+                <h3 className="text-muted ml-[62px] text-sm font-semibold">
                   {pause.title}
                   {pause.options.length > 1 && ": pick one"}
                 </h3>
@@ -273,11 +299,17 @@ export function Itinerary({
   ...selection
 }: Selection & { view: JourneyView }) {
   return (
-    <ol aria-label="Itinerary" className="space-y-1">
+    <ol aria-label="Itinerary">
       {view.stops.flatMap((stop, i) => {
         const leg = view.legs[i];
         return [
-          <StopSection key={stop.id} stop={stop} next={leg} {...selection} />,
+          <StopSection
+            key={stop.id}
+            stop={stop}
+            next={leg}
+            previous={view.legs[i - 1]}
+            {...selection}
+          />,
           leg && <LegSection key={leg.id} leg={leg} {...selection} />,
         ];
       })}

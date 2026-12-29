@@ -23,7 +23,7 @@ beforeEach(() => {
 
 async function open(journey = testJourney()) {
   render(<JourneyScreen journey={journey} />);
-  await screen.findByRole("button", { name: "Stop 2: Beta" });
+  await screen.findByRole("button", { name: "Stop 1: Beta" });
   return {
     onMap: within(screen.getByRole("region", { name: "Map" })),
     list: within(screen.getByRole("list", { name: "Itinerary" })),
@@ -36,7 +36,7 @@ describe("JourneyScreen", () => {
   it("opens a stop's details in the itinerary when its marker is clicked", async () => {
     const { onMap, list } = await open();
     expect(list.queryByText("Places to stay nearby")).toBeNull();
-    const marker = onMap.getByRole("button", { name: "Stop 2: Beta" });
+    const marker = onMap.getByRole("button", { name: "Stop 1: Beta" });
     fireEvent.click(marker);
     expect(pressed(marker)).toBe("true");
     expect(
@@ -84,7 +84,7 @@ describe("JourneyScreen", () => {
 
   it("shows a place far down a list when it is picked on the map", async () => {
     const { onMap, list } = await open();
-    fireEvent.click(onMap.getByRole("button", { name: "Stop 2: Beta" }));
+    fireEvent.click(onMap.getByRole("button", { name: "Stop 1: Beta" }));
     expect(list.queryByRole("button", { name: /Inn Five/ })).toBeNull();
     fireEvent.click(onMap.getByRole("button", { name: /Inn Five/ }));
     expect(list.getByRole("button", { name: /Inn Five/ })).toBeVisible();

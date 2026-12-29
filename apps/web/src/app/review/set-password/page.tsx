@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 export default function SetPasswordPage() {
   return (
     <>
-      <h1 className="text-3xl font-semibold">Choose your password</h1>
+      <h1 className="text-title">Choose your password</h1>
       <p className="text-muted mt-2">
         You&apos;ll use it with your email address to sign in.
       </p>

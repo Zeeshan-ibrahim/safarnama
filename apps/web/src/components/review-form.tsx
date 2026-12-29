@@ -1,13 +1,13 @@
 "use client";
 
 import { type ReactNode, useActionState, useState } from "react";
+import { Message } from "./notice";
 import type { SaveState } from "@/app/review/actions";
 import { MONTHS } from "@/lib/format";
 import { BASIS_LABEL, type FormValues, type ItemType } from "@/lib/review";
 
-const FIELD =
-  "mt-1 block w-full rounded-md border border-field bg-page px-3 py-2 font-normal";
-const LABEL = "text-sm font-medium";
+const FIELD = "field mt-1.5";
+const LABEL = "label";
 
 function Group({ title, hint, children }: GroupProps) {
   return (
@@ -38,7 +38,7 @@ function Radio({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="flex items-center gap-2">
+    <label className="flex min-h-11 items-center gap-3">
       <input
         type="radio"
         name={name}
@@ -46,7 +46,7 @@ function Radio({
         required
         checked={checked}
         onChange={() => onChange(value)}
-        className="accent-accent size-4 shrink-0"
+        className="accent-pine size-5 shrink-0"
       />
       {label}
     </label>
@@ -91,7 +91,7 @@ function Fields({ type, initial }: { type: ItemType; initial: FormValues }) {
     <>
       <fieldset>
         <legend className="font-semibold">Is it right?</legend>
-        <div className="mt-2 space-y-2">
+        <div className="mt-1">
           <Radio
             name="outcome"
             value="confirmed"
@@ -157,7 +157,7 @@ function Fields({ type, initial }: { type: ItemType; initial: FormValues }) {
         <>
           <fieldset className="mt-6">
             <legend className="font-semibold">How do people get there?</legend>
-            <div className="mt-2 space-y-2">
+            <div className="mt-1">
               {(
                 [
                   ["car", "A normal car is fine"],
@@ -190,7 +190,7 @@ function Fields({ type, initial }: { type: ItemType; initial: FormValues }) {
 
       <fieldset className="mt-6">
         <legend className="font-semibold">How do you know?</legend>
-        <div className="mt-2 space-y-2">
+        <div className="mt-1">
           {Object.entries(BASIS_LABEL).map(([value, label]) => (
             <Radio
               key={value}
@@ -253,19 +253,15 @@ export function ReviewForm({
     values: initial,
   });
   return (
-    <form action={action} className="border-line rounded-lg border p-5">
+    <form action={action} className="border-line rounded-2xl border p-5">
       {/* React clears the form after each attempt, so rebuild it with what was typed. */}
       <Fields key={state.attempt} type={type} initial={state.values} />
       {state.error && (
-        <p role="alert" className="mt-4 font-medium">
-          Not saved. {state.error}
-        </p>
+        <div role="alert" className="mt-4">
+          <Message tone="alert">Not saved. {state.error}</Message>
+        </div>
       )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="bg-accent text-page mt-5 rounded-md px-4 py-2 font-medium disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="btn btn-main mt-5">
         {pending ? "Saving…" : "Save"}
       </button>
     </form>

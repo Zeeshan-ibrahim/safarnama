@@ -1,5 +1,6 @@
 "use client";
 
+import { Layers, Scan } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
@@ -11,6 +12,7 @@ import {
   useTransition,
 } from "react";
 import { Sources } from "@/components/data-status";
+import { Message } from "@/components/notice";
 import { formatDate } from "@/lib/format";
 import type { Journey, LonLat } from "@/lib/journey";
 import {
@@ -25,7 +27,7 @@ import {
   timeLabel,
   toView,
 } from "@/lib/journey-view";
-import { Alert, Itinerary } from "./itinerary";
+import { Itinerary } from "./itinerary";
 import type { MapMarker } from "./map-canvas";
 import { ItemMarker, StopMarker } from "./markers";
 
@@ -41,7 +43,7 @@ const MapCanvas = dynamic(() => import("./map-canvas"), {
 // Phones only. From `md` up, the itinerary is a column beside the map. The map ends where
 // the sheet begins, so a marker the map brings into view is never behind the sheet.
 const SHEETS = {
-  peek: { panel: "h-32", map: "bottom-28", next: "half" },
+  peek: { panel: "h-[132px]", map: "bottom-[116px]", next: "half" },
   half: { panel: "h-1/2", map: "bottom-[calc(50%-1rem)]", next: "full" },
   full: { panel: "h-[94%]", map: "bottom-[calc(50%-1rem)]", next: "peek" },
 } as const;
@@ -55,6 +57,7 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
   // One selection for the map and the itinerary. Neither keeps its own.
   const [selected, setSelected] = useState<string | null>(null);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [seen, setSeen] = useState<ReadonlySet<string>>(new Set());
   const [hidden, setHidden] = useState<ReadonlySet<ItemKind>>(new Set());
   const [overview, setOverview] = useState(0);
   const [sheet, setSheet] = useState<Sheet>("half");
@@ -67,7 +70,10 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
   function select(id: string | null) {
     setSelected(id);
     // Show the itinerary and the map together, whichever one was used.
-    if (id) setSheet("half");
+    if (id) {
+      setSheet("half");
+      setSeen((before) => new Set(before).add(id));
+    }
   }
 
   useEffect(() => {
@@ -115,6 +121,7 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
   const state = (id: string) => ({
     selected: selected === id,
     hovered: hovered === id,
+    seen: seen.has(id),
     onSelect: () => select(selected === id ? null : id),
     onHover: (over: boolean) => setHovered(over ? id : null),
   });
@@ -123,7 +130,7 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
   const itemMarker = (item: Item): MapMarker => ({
     id: item.id,
     position: lonLat(item.location),
-    anchor: "center",
+    main: false,
     layer: layer(item.id, item.alert ? 5 : 1),
     content: <ItemMarker item={item} {...state(item.id)} />,
   });
@@ -146,7 +153,7 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
     ...view.stops.map((stop) => ({
       id: stop.id,
       position: lonLat(stop.location),
-      anchor: "bottom" as const,
+      main: true,
       layer: layer(stop.id, 10),
       content: <StopMarker stop={stop} {...state(stop.id)} />,
     })),
@@ -196,11 +203,9 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
           ref={panel}
           className={`relative min-h-0 flex-1 px-4 pb-6 md:overflow-y-auto md:pt-5 ${sheet === "peek" ? "overflow-hidden" : "overflow-y-auto"}`}
         >
-          <h1 className="text-2xl font-semibold">{view.title}</h1>
+          <h1 className="text-heading">{view.title}</h1>
           {summary.length > 0 && (
-            <p className="text-muted mt-1 text-sm tabular-nums">
-              {summary.join(" · ")}
-            </p>
+            <p className="mt-1 tabular-nums">{summary.join(" · ")}</p>
           )}
           <div
             // Reaching anything below the summary by keyboard opens the sheet.
@@ -216,7 +221,7 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
                 type="button"
                 disabled={retrying}
                 onClick={() => startRetry(() => router.refresh())}
-                className="bg-accent text-page mt-3 min-h-11 rounded-md px-4 font-medium disabled:opacity-60"
+                className="btn btn-main mt-3"
               >
                 {retrying ? "Finding the road…" : "Try the route again"}
               </button>
@@ -224,7 +229,9 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
             {view.alerts.length > 0 && (
               <div className="mt-4 space-y-2">
                 {view.alerts.map((alert) => (
-                  <Alert key={alert.legId + alert.text}>{alert.text}</Alert>
+                  <Message key={alert.legId + alert.text} tone="alert">
+                    {alert.text}
+                  </Message>
                 ))}
               </div>
             )}
@@ -233,6 +240,7 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
                 view={view}
                 selected={selected}
                 hovered={hovered}
+                seen={seen}
                 onSelect={select}
                 onHover={setHovered}
               />
@@ -291,30 +299,36 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
               onSelectLine={select}
               onError={() => setMapFailed(true)}
             />
-            <div className="absolute top-2.5 left-2.5 flex items-start gap-2 text-sm">
+            <div className="absolute top-3 right-3 flex flex-col items-end gap-2 text-sm md:top-[7.25rem]">
               <button
                 type="button"
+                aria-label="Whole journey"
+                title="Whole journey"
                 onClick={() => {
                   setSelected(null);
                   setOverview((n) => n + 1);
                 }}
-                className="bg-page min-h-11 cursor-pointer rounded-md px-3 font-medium shadow-md"
+                className="bg-page hover:bg-panel flex size-11 cursor-pointer items-center justify-center rounded-lg shadow-md"
               >
-                Whole journey
+                <Scan aria-hidden="true" className="size-5" />
               </button>
               {kinds.length > 0 && (
-                <details className="bg-page rounded-md shadow-md">
-                  <summary className="flex min-h-11 cursor-pointer items-center px-3 font-medium">
-                    Show
+                <details className="bg-page rounded-lg shadow-md">
+                  <summary
+                    aria-label="Choose what the map shows"
+                    title="Choose what the map shows"
+                    className="hover:bg-panel ml-auto flex size-11 cursor-pointer items-center justify-center rounded-lg"
+                  >
+                    <Layers aria-hidden="true" className="size-5" />
                   </summary>
-                  <fieldset className="px-3 pb-2">
+                  <fieldset className="px-4 pb-2">
                     <legend className="sr-only">
                       Kinds of stops on the map
                     </legend>
                     {kinds.map((kind) => (
                       <label
                         key={kind}
-                        className="flex min-h-9 items-center gap-2"
+                        className="flex min-h-11 items-center gap-3"
                       >
                         <input
                           type="checkbox"
@@ -324,7 +338,7 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
                             if (!changed.delete(kind)) changed.add(kind);
                             setHidden(changed);
                           }}
-                          className="accent-accent size-4"
+                          className="accent-pine size-5"
                         />
                         {KIND_LABELS[kind]}
                       </label>
