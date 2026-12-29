@@ -34,8 +34,8 @@ describe("filters", () => {
 
   it("builds page links that keep the filters", () => {
     const filters = parseFilters({ month: "7", page: "2" });
-    expect(pageHref(filters, 3)).toBe("/?month=7&page=3");
-    expect(pageHref(filters, 1)).toBe("/?month=7");
-    expect(pageHref(parseFilters({}), 1)).toBe("/");
+    expect(pageHref(filters, 3)).toBe("/explore?month=7&page=3");
+    expect(pageHref(filters, 1)).toBe("/explore?month=7");
+    expect(pageHref(parseFilters({}), 1)).toBe("/explore");
   });
 });

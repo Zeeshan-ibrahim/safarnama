@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from safarnama_api.domain.seasons import SeasonStatus, place_season
 from safarnama_api.domain.vocabulary import PlaceKind, VerificationStatus
-from safarnama_api.journey import rules
+from safarnama_api.journey import overnight, rules
 from safarnama_api.journey import schemas as out
 from safarnama_api.persistence.models import Place, Region, RouteStop
 from safarnama_api.review.apply import DriveCheck, drive_checks
@@ -111,6 +111,49 @@ class JourneyService:
                 map_date=info.map_data_date,
                 calculated_at=route.provenance.calculated_at,
             ),
+        )
+
+    def suggest(self, trip: out.TripIn) -> out.TripOut:
+        """Adds nights on the way, so that no day has too much driving."""
+        ends = [self._waypoint(out.StopIn(ref=ref)) for ref in (trip.start, trip.destination)]
+        try:
+            route = plan_route(
+                self.engine,
+                [w.point for w in ends],
+                max_road_gap_meters=self.max_road_gap_meters,
+                now=self.now,
+            )
+        except ValueError as exc:
+            raise UnknownStopError(str(exc)) from exc
+        (leg,) = route.legs
+        if isinstance(leg, UnresolvedLeg):
+            return out.TripOut(reason=out.LegReason(leg.reason.value))
+        start, destination = ends
+        check = _check(drive_checks(self.session), start, destination)
+        if check is not None and check.access is Access.NO_ROAD:
+            return out.TripOut(reason=out.LegReason.NO_ROAD_CONFIRMED)
+        confirmed = check.drive_minutes if check is not None else None
+        minutes = confirmed or round(leg.path.duration_seconds / 60)
+        near = [
+            s
+            for s in overnight.find(
+                self.session,
+                _line(leg).split(";")[1],
+                include_synthetic=self.include_synthetic,
+            )
+            if s.ref not in (trip.start, trip.destination)
+        ]
+        nights = [
+            out.StopIn(ref=s.ref, nights=overnight.nights_at(s.ours, trip.style))
+            for s in overnight.choose(near, minutes, trip.style)
+        ][: out.MAX_STOPS - 2]
+        ours = destination.info.kind == "destination"
+        return out.TripOut(
+            stops=[
+                out.StopIn(ref=trip.start),
+                *nights,
+                out.StopIn(ref=trip.destination, nights=overnight.nights_at(ours, trip.style)),
+            ]
         )
 
     # --- Stops ---

@@ -81,7 +81,7 @@ export function Results({
         <Notice title="One of these filters isn't valid">
           <p>
             The region, month or interest in this link isn&apos;t one we know.{" "}
-            <Link href="/" className="link">
+            <Link href="/explore" className="link">
               Clear filters
             </Link>
           </p>
@@ -98,7 +98,7 @@ export function Results({
           <Notice title="No destinations match">
             <p>
               We only list a small number of places so far. Try fewer filters or{" "}
-              <Link href="/" className="link">
+              <Link href="/explore" className="link">
                 see all destinations
               </Link>
               .

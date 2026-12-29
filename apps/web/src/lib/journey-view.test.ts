@@ -1,5 +1,12 @@
 import { testJourney } from "@/journey-test-data";
-import { focusPoints, legItems, toView, warningText } from "./journey-view";
+import type { LonLat } from "./journey";
+import {
+  focusPoints,
+  legItems,
+  toView,
+  warningText,
+  partOfLines,
+} from "./journey-view";
 
 describe("toView", () => {
   it("numbers stops from the first one after the start", () => {
@@ -100,5 +107,34 @@ describe("focusPoints", () => {
     expect(focusPoints(view, "leg-0")).toEqual(view.legs[0]!.line);
     expect(focusPoints(view, "leg-0/osm:node/9")).toEqual([[2, 1]]);
     expect(focusPoints(view, "nothing")).toEqual([]);
+  });
+});
+
+describe("partOfLines", () => {
+  const lines = [
+    {
+      id: "a",
+      points: [
+        [0, 0],
+        [1, 0],
+      ] as LonLat[],
+    },
+    {
+      id: "b",
+      points: [
+        [1, 0],
+        [2, 0],
+      ] as LonLat[],
+    },
+  ];
+  it("grows from the start to the end", () => {
+    const sizes = (part: number) =>
+      partOfLines(lines, part).map((l) => l.points.length);
+    expect([sizes(0), sizes(0.5), sizes(0.75), sizes(1)]).toEqual([
+      [0, 0],
+      [2, 0],
+      [2, 1],
+      [2, 2],
+    ]);
   });
 });

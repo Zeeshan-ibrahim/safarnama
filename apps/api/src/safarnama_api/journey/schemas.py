@@ -15,10 +15,13 @@ class Style(StrEnum):
     EXPLORE = "explore"
 
 
+StopRef = Annotated[str, Field(max_length=160, pattern=r"^(place|osm):[a-z0-9/-]+$")]
+
+
 class StopIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    ref: Annotated[str, Field(max_length=160, pattern=r"^(place|osm):[a-z0-9/-]+$")]
+    ref: StopRef
     nights: Annotated[int, Field(ge=0, le=30)] = 0
 
 
@@ -35,6 +38,22 @@ class JourneyIn(BaseModel):
     def _moves(self) -> Self:
         if any(a.ref == b.ref for a, b in zip(self.stops, self.stops[1:], strict=False)):
             raise ValueError("the same stop appears twice in a row")
+        return self
+
+
+class TripIn(BaseModel):
+    """Where someone wants to go, before any stops are chosen."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start: StopRef
+    destination: StopRef
+    style: Style = Style.EXPLORE
+
+    @model_validator(mode="after")
+    def _moves(self) -> Self:
+        if self.start == self.destination:
+            raise ValueError("the start and the destination are the same")
         return self
 
 
@@ -77,6 +96,13 @@ class LegReason(StrEnum):
     NO_ROUTE = "no_route"
     ROUTING_UNAVAILABLE = "routing_unavailable"
     NO_ROAD_CONFIRMED = "no_road_confirmed"  # our team checked
+
+
+class TripOut(BaseModel):
+    """Stops to plan a journey with. Empty, with a reason, when there is no road."""
+
+    reason: LegReason | None = None
+    stops: list[StopIn] = []
 
 
 class TimeBasis(StrEnum):

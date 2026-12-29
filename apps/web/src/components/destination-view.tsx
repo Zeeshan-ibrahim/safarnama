@@ -125,7 +125,7 @@ export function DestinationView({
 }) {
   return (
     <article>
-      <Link href="/" className="link">
+      <Link href="/explore" className="link">
         All destinations
       </Link>
       <h1 className="text-title mt-4">{d.name}</h1>
@@ -137,7 +137,7 @@ export function DestinationView({
       )}
       <dl className={FACTS}>
         <Fact label="Region">
-          <Link href={`/?region=${d.region.slug}`} className="link">
+          <Link href={`/explore?region=${d.region.slug}`} className="link">
             {d.region.name}
           </Link>
         </Fact>

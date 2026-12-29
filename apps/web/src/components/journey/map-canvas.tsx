@@ -16,6 +16,7 @@ import { Minus, Plus } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { LonLat } from "@/lib/journey";
+import { partOfLines } from "@/lib/journey-view";
 import { quietStyle } from "./map-style";
 
 export interface MapLine {
@@ -39,7 +40,9 @@ export interface MapCanvasProps {
   focus: { id: string; points: LonLat[] } | null;
   /** Raise it to show the whole journey again. */
   overview: number;
-  onSelectLine: (id: string) => void;
+  onSelectLine?: (id: string) => void;
+  /** A picture of the journey: no moving, no buttons, and turned to fit a wide space. */
+  still?: { bearing: number };
   onError: () => void;
 }
 
@@ -47,6 +50,8 @@ const STYLE = "https://tiles.openfreemap.org/styles/liberty";
 const ROUTE = "journey-route";
 // Room for the buttons and for the names beside the markers.
 const PADDING = { top: 70, right: 110, bottom: 40, left: 100 };
+const STILL_PADDING = { top: 70, right: 70, bottom: 60, left: 70 };
+const DRAW_MS = 1400;
 const DARK = "(prefers-color-scheme: dark)";
 
 setWorkerUrl(`/maplibre/${getVersion()}/maplibre-gl-worker.mjs`);
@@ -75,9 +80,9 @@ function routeData(lines: MapLine[]) {
   };
 }
 
-function addRoute(map: LibreMap, lines: MapLine[], dark: boolean) {
+function addRoute(map: LibreMap, dark: boolean) {
   if (map.getSource(ROUTE)) return;
-  map.addSource(ROUTE, { type: "geojson", data: routeData(lines) });
+  map.addSource(ROUTE, { type: "geojson", data: routeData([]) });
   // Above every road, but below the place names that follow them.
   const { layers } = map.getStyle();
   const lastShape = layers.map((l) => l.type !== "symbol").lastIndexOf(true);
@@ -105,6 +110,26 @@ function addRoute(map: LibreMap, lines: MapLine[], dark: boolean) {
   );
 }
 
+/** MapLibre fits the box around a turned map too loosely, so this measures the route itself. */
+function fitStill(map: LibreMap, points: LonLat[]) {
+  const seen = points.map((point) => map.project(point));
+  const xs = seen.map((p) => p.x);
+  const ys = seen.map((p) => p.y);
+  const [left, right] = [Math.min(...xs), Math.max(...xs)];
+  const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
+  const { clientWidth, clientHeight } = map.getContainer();
+  const pad = STILL_PADDING;
+  const scale = Math.min(
+    (clientWidth - pad.left - pad.right) / Math.max(1, right - left),
+    (clientHeight - pad.top - pad.bottom) / Math.max(1, bottom - top),
+  );
+  const center = map.unproject([(left + right) / 2, (top + bottom) / 2]);
+  map.jumpTo({ center, zoom: map.getZoom() + Math.log2(scale) });
+  map.panBy([(pad.right - pad.left) / 2, (pad.bottom - pad.top) / 2], {
+    animate: false,
+  });
+}
+
 function PlacedMarker({ map, marker }: { map: LibreMap; marker: MapMarker }) {
   const [element] = useState(() => document.createElement("div"));
   const placed = useRef<Marker | null>(null);
@@ -128,12 +153,13 @@ function PlacedMarker({ map, marker }: { map: LibreMap; marker: MapMarker }) {
 }
 
 export default function MapCanvas(props: MapCanvasProps) {
-  const { lines, markers, selectedLine, focus, overview } = props;
+  const { lines, markers, selectedLine, focus, overview, still } = props;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<LibreMap | null>(null);
   const [styled, setStyled] = useState(0);
   const latest = useRef(props);
   const before = useRef<{ center: LonLat; zoom: number } | null>(null);
+  const drawn = useRef(Boolean(still));
   const shown = useRef({ overview, focus: null as string | null });
 
   useEffect(() => {
@@ -149,7 +175,10 @@ export default function MapCanvas(props: MapCanvasProps) {
       created = new LibreMap({
         container: container.current,
         bounds: boundsOf(latest.current.markers.map((m) => m.position)),
-        fitBoundsOptions: { padding: PADDING },
+        fitBoundsOptions: latest.current.still
+          ? { padding: STILL_PADDING, ...latest.current.still }
+          : { padding: PADDING },
+        interactive: !latest.current.still,
         attributionControl: { compact: false },
         dragRotate: false,
         pitchWithRotate: false,
@@ -159,9 +188,24 @@ export default function MapCanvas(props: MapCanvasProps) {
       return;
     }
     created.touchZoomRotate.disableRotation();
+    if (latest.current.still) {
+      const { lines, markers } = latest.current;
+      fitStill(created, [
+        ...lines.flatMap((line) => line.points),
+        ...markers.map((m) => m.position),
+      ]);
+    }
     created.on("style.load", () => {
       ready = true;
-      addRoute(created, latest.current.lines, dark.matches);
+      addRoute(created, dark.matches);
+      if (latest.current.still) {
+        // The stops carry their own names, and a small picture has no room for others.
+        for (const { id, type } of created.getStyle().layers) {
+          if (type === "symbol") {
+            created.setLayoutProperty(id, "visibility", "none");
+          }
+        }
+      }
       setStyled((n) => n + 1);
     });
     // Before the style loads there is no map at all. After that, a missing tile is minor.
@@ -175,7 +219,7 @@ export default function MapCanvas(props: MapCanvasProps) {
         event.originalEvent.target === created.getCanvas() &&
         typeof id === "string"
       ) {
-        latest.current.onSelectLine(id);
+        latest.current.onSelectLine?.(id);
       }
     });
     created.on("mouseenter", ROUTE, () => {
@@ -197,7 +241,22 @@ export default function MapCanvas(props: MapCanvasProps) {
 
   useEffect(() => {
     if (!map || styled === 0) return;
-    map.getSource<GeoJSONSource>(ROUTE)?.setData(routeData(lines));
+    const show = (part: MapLine[]) =>
+      map.getSource<GeoJSONSource>(ROUTE)?.setData(routeData(part));
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (drawn.current || calm) {
+      show(lines);
+      return;
+    }
+    // The first time, the road draws itself from the start to the destination.
+    const begin = performance.now();
+    let frame = requestAnimationFrame(function draw(now) {
+      const done = Math.min(1, Math.max(0, now - begin) / DRAW_MS);
+      show(partOfLines(lines, done));
+      if (done < 1) frame = requestAnimationFrame(draw);
+      else drawn.current = true;
+    });
+    return () => cancelAnimationFrame(frame);
   }, [map, styled, lines]);
 
   useEffect(() => {
@@ -253,24 +312,26 @@ export default function MapCanvas(props: MapCanvasProps) {
         markers.map((marker) => (
           <PlacedMarker key={marker.id} map={map} marker={marker} />
         ))}
-      <div className="bg-page absolute top-3 right-3 z-40 hidden flex-col rounded-lg shadow-md md:flex">
-        <button
-          type="button"
-          aria-label="Zoom in"
-          onClick={() => map?.zoomIn()}
-          className="hover:bg-panel border-line flex size-11 cursor-pointer items-center justify-center rounded-t-lg border-b"
-        >
-          <Plus aria-hidden="true" className="size-5" />
-        </button>
-        <button
-          type="button"
-          aria-label="Zoom out"
-          onClick={() => map?.zoomOut()}
-          className="hover:bg-panel flex size-11 cursor-pointer items-center justify-center rounded-b-lg"
-        >
-          <Minus aria-hidden="true" className="size-5" />
-        </button>
-      </div>
+      {!still && (
+        <div className="bg-page absolute top-3 right-3 z-40 hidden flex-col rounded-lg shadow-md md:flex">
+          <button
+            type="button"
+            aria-label="Zoom in"
+            onClick={() => map?.zoomIn()}
+            className="hover:bg-panel border-line flex size-11 cursor-pointer items-center justify-center rounded-t-lg border-b"
+          >
+            <Plus aria-hidden="true" className="size-5" />
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom out"
+            onClick={() => map?.zoomOut()}
+            className="hover:bg-panel flex size-11 cursor-pointer items-center justify-center rounded-b-lg"
+          >
+            <Minus aria-hidden="true" className="size-5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

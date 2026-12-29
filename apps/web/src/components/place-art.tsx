@@ -1,11 +1,11 @@
 import { type ReactNode, useId } from "react";
+import { Land, line, type Point, randomFrom, ridge } from "./terrain";
 
 // Illustrations drawn from terrain. They show a kind of place, never the real one, and the
 // seed makes two places of the same kind look different.
 
 const WIDTH = 400;
 const HEIGHT = 250;
-const STEP = 8;
 
 export type ArtKind =
   | "lake"
@@ -32,42 +32,6 @@ export function artKind(category: string | null): ArtKind {
   return KINDS.find(([pattern]) => pattern.test(name))?.[1] ?? "valley";
 }
 
-/** The same seed always gives the same numbers, so the server and browser agree. */
-function randomFrom(seed: string): () => number {
-  let state = 2166136261;
-  for (const char of seed) {
-    state = Math.imul(state ^ char.charCodeAt(0), 16777619);
-  }
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-type Point = readonly [x: number, y: number];
-
-/** Heights along a smooth line through the points, with rock-like roughness. */
-function ridge(random: () => number, points: Point[], rough: number): Point[] {
-  const result: Point[] = [];
-  let drift = 0;
-  for (let x = -STEP; x <= WIDTH + STEP; x += STEP) {
-    const next = points.findIndex(([px]) => px >= x);
-    const b = points[next === -1 ? points.length - 1 : next]!;
-    const a = next > 0 ? points[next - 1]! : b;
-    const t = b[0] === a[0] ? 0 : (x - a[0]) / (b[0] - a[0]);
-    const smooth = (1 - Math.cos(Math.PI * t)) / 2;
-    drift = drift * 0.6 + (random() - 0.5) * rough;
-    result.push([x, Math.round(a[1] + (b[1] - a[1]) * smooth + drift)]);
-  }
-  return result;
-}
-
-const line = (points: Point[]) =>
-  points.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y}`).join("");
-const ground = (points: Point[]) => `${line(points)}V${HEIGHT + 50}H${-STEP}Z`;
-
 /** Snow on everything above a height, with a zigzag lower edge. */
 function snow(points: Point[], below: number): string {
   let path = "";
@@ -88,38 +52,6 @@ function snow(points: Point[], below: number): string {
   }
   close();
   return path;
-}
-
-function Land({
-  id,
-  points,
-  colour,
-  contours = 0,
-}: {
-  id: string;
-  points: Point[];
-  colour: string;
-  contours?: number;
-}) {
-  return (
-    <>
-      <defs>
-        <path id={id} d={ground(points)} />
-      </defs>
-      <use href={`#${id}`} fill={`var(--art-${colour})`} />
-      {Array.from({ length: contours }, (_, i) => (
-        <use
-          key={i}
-          href={`#${id}`}
-          y={(i + 1) * 8}
-          fill="none"
-          stroke="var(--art-front)"
-          strokeOpacity={0.3}
-          strokeWidth={0.8}
-        />
-      ))}
-    </>
-  );
 }
 
 const Fill = ({ d, colour }: { d: string; colour: string }) => (

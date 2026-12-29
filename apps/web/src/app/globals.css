@@ -213,6 +213,14 @@
   }
 }
 
+/* Pages with their own full-width bands. */
+body:has([data-wide]) > main {
+  display: flex;
+  max-width: none;
+  flex-direction: column;
+  padding: 0;
+}
+
 /* The journey map fills the window below the header. Unlayered, so it beats utilities. */
 body:has([data-map-screen]) {
   height: 100dvh;

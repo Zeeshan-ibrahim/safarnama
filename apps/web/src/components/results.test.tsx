@@ -59,11 +59,11 @@ describe("Results", () => {
     show({ total: 60, offset: 24 }, { month: "7", page: "2" });
     expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
       "href",
-      "/?month=7",
+      "/explore?month=7",
     );
     expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
       "href",
-      "/?month=7&page=3",
+      "/explore?month=7&page=3",
     );
   });
 

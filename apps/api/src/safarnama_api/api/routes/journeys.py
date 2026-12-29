@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from safarnama_api.api.routes.discovery import ErrorResponse
 from safarnama_api.config import Settings, get_settings
 from safarnama_api.db import Database
-from safarnama_api.journey.schemas import JourneyIn, JourneyOut
+from safarnama_api.journey.schemas import JourneyIn, JourneyOut, TripIn, TripOut
 from safarnama_api.journey.service import JourneyService, UnknownStopError
 from safarnama_api.routing.valhalla import ValhallaProvider
 
@@ -52,5 +52,16 @@ def plan_journey(
     """
     try:
         return service.plan(journey)
+    except UnknownStopError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="unknown_stop") from exc
+
+
+@router.post("/suggest")
+def suggest_stops(
+    service: Annotated[JourneyService, Depends(get_service)], trip: TripIn
+) -> TripOut:
+    """Overnight stops for a new trip, ready to send to `/journeys/plan`."""
+    try:
+        return service.suggest(trip)
     except UnknownStopError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail="unknown_stop") from exc

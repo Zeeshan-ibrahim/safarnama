@@ -55,5 +55,5 @@ export function apiQuery(filters: Filters): URLSearchParams {
 export function pageHref(filters: Filters, page: number): string {
   const query = baseQuery(filters);
   if (page > 1) query.set("page", String(page));
-  return query.size > 0 ? `/?${query}` : "/";
+  return query.size > 0 ? `/explore?${query}` : "/explore";
 }

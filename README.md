@@ -2,7 +2,7 @@
 
 A trip planner for domestic travel in Pakistan, built planning-first. Product and architecture documents are in [`docs/`](docs/). Project rules are in [`CLAUDE.md`](CLAUDE.md).
 
-**Status:** Milestone 4 (discovery screens). You can browse and filter a small set of places. `/journey` shows an example journey on a map with its itinerary; it needs `make routing-up`. Entering your own journey comes next.
+**Status:** Milestone 5 (see your journey), in progress. You can plan a journey from the landing page and see it on a map with its itinerary; this needs `make routing-up`. `/explore` lists the places we know. Changing a journey's stops comes next.
 
 ## Layout
 
@@ -86,6 +86,8 @@ These read from the local database, so load it first with `make db-up db-migrate
 | `GET /regions` | Regions with coverage status and destination count |
 | `GET /tags` | Interest tags in use (none on real data until the tag list is agreed) |
 | `GET /destinations` | Destinations filtered by `q`, `region`, `tag` (repeatable, matches any) and `month`, with `limit` and `offset` |
+| `GET /places/search` | Places and towns by name, for the start and destination fields. `/places/lookup` and `POST /places/nearest` go with it |
+| `POST /journeys/suggest` | Overnight stops for a start, a destination and a travel style. Needs `make routing-up` |
 | `POST /journeys/plan` | Route, suggested breaks and warnings for a journey. Needs `make routing-up` |
 | `/review/*` | Internal: team checks. Off unless `SAFARNAMA_REVIEW_ENABLED=true` (`make dev-api` sets it). Reviewers sign in by invite |
 | `GET /destinations/{slug}` | One destination with its attractions, sources and freshness |

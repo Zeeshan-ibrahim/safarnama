@@ -319,3 +319,18 @@ export function focusPoints(view: JourneyView, id: string): LonLat[] {
   ].find((i) => i.id === id);
   return item ? [lonLat(item.location)] : [];
 }
+
+/** The first part of a route, from 0 (nothing) to 1 (all of it). */
+export function partOfLines<T extends { points: LonLat[] }>(
+  lines: T[],
+  part: number,
+): T[] {
+  let left = Math.ceil(
+    lines.reduce((sum, line) => sum + line.points.length, 0) * part,
+  );
+  return lines.map((line) => {
+    const points = line.points.slice(0, Math.max(0, left));
+    left -= line.points.length;
+    return { ...line, points };
+  });
+}

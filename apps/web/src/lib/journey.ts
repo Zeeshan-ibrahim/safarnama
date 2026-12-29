@@ -120,8 +120,14 @@ export const EXAMPLE_JOURNEY: JourneyRequest = {
   month: null,
 };
 
+// Planning checks many roads, so it needs longer than a page of places.
+const PLAN_TIMEOUT_MS = 25_000;
+
 const MAX_STOPS = 10;
+const REF = /^(?:place|osm):[a-z0-9/-]{1,150}$/;
 const STOP = /^((?:place|osm):[a-z0-9/-]{1,150})(?:,(\d{1,2}))?$/;
+
+export const isRef = (value: string) => REF.test(value);
 
 const list = (value: string | string[] | undefined) =>
   value === undefined ? [] : Array.isArray(value) ? value : [value];
@@ -152,6 +158,33 @@ export function parseJourney(params: SearchParams): JourneyRequest | null {
     month: Number.isInteger(month) && month >= 1 && month <= 12 ? month : null,
   };
 }
+
+/** The address of a journey. `parseJourney` reads it back. */
+export function journeyHref({
+  stops,
+  style,
+}: Pick<JourneyRequest, "stops" | "style">): string {
+  // Refs only contain characters that an address may show as they are.
+  const parts = stops.map(
+    ({ ref, nights }) => `stop=${ref}${nights ? `,${nights}` : ""}`,
+  );
+  if (style === "direct") parts.push("style=direct");
+  return `/journey?${parts.join("&")}`;
+}
+
+export interface Trip {
+  start: string;
+  destination: string;
+  style: JourneyRequest["style"];
+}
+
+/** Overnight stops for a new trip. They come with a reason instead when there is no road. */
+export const suggestStops = (trip: Trip) =>
+  post<{ reason: LegReason | null; stops: JourneyRequest["stops"] }>(
+    "/journeys/suggest",
+    trip,
+    PLAN_TIMEOUT_MS,
+  );
 
 /** Drops points that sit within `tolerance` degrees of the line. For drawing only. */
 export function simplifyLine(line: LonLat[], tolerance = 0.00005): LonLat[] {
@@ -186,9 +219,6 @@ export function simplifyLine(line: LonLat[], tolerance = 0.00005): LonLat[] {
   }
   return line.filter((_, i) => keep.has(i));
 }
-
-// Planning checks many roads, so it needs longer than a page of places.
-const PLAN_TIMEOUT_MS = 25_000;
 
 export async function planJourney(
   request: JourneyRequest,

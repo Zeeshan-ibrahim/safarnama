@@ -17,7 +17,7 @@ export function FilterForm({
 }) {
   return (
     <Form
-      action="/"
+      action="/explore"
       // New filters mean new default values, so the fields must be rebuilt.
       key={JSON.stringify(filters)}
       role="search"
@@ -84,7 +84,7 @@ export function FilterForm({
           Search
         </button>
         {hasFilters(filters) && (
-          <Link href="/" className="link">
+          <Link href="/explore" className="link">
             Clear filters
           </Link>
         )}

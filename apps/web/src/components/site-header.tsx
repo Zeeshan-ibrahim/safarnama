@@ -9,14 +9,14 @@ export function SiteHeader() {
   const reviewing = path.startsWith("/review");
   const links = [
     {
-      href: "/journey",
-      label: "Example journey",
-      current: path === "/journey",
+      href: "/plan",
+      label: "Plan a journey",
+      current: path === "/plan" || path === "/journey",
     },
     {
-      href: "/",
+      href: "/explore",
       label: "Explore",
-      current: path === "/" || path.startsWith("/destinations"),
+      current: path === "/explore" || path.startsWith("/destinations"),
     },
   ];
   return (

@@ -2,6 +2,18 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Landing page, questions and overnight stops: 29 December 2026
+- **Status:** the owner approved building this from the supplied screens. The rules below are proposed, for owner review.
+- **Decision:**
+  - `/` asks where people are going, `/plan` asks what is left, and the list of places moved to `/explore`.
+  - Answers stay in the address, so going back or refreshing keeps them. Nothing is stored.
+  - Place search covers our own places and the towns and cities in the OpenStreetMap data. Our own record wins when both have a place.
+  - "Use my location" sends a position rounded to about 1 km, once, to find the nearest town. We don't store it.
+  - **Overnight stops are chosen by rule, not by AI.** Going direct aims for up to 8 hours of driving a day, exploring for up to 4. A stop must be near the route with places to stay. Our own destinations and towns with more places to stay are preferred. Exploring gives 2 nights at our destinations and 1 elsewhere. The numbers are in `journey/overnight.py`.
+  - The landing page's example journey is planned for real and kept for ten minutes. If planning fails, that section is left out.
+- **Differences from the designs:** "How it works" doesn't mention changing stops until task 6 is built. The location explanation sits under the button, not in a window. Public transport is shown but can't be chosen.
+- **Limits:** drive times in the mountains are too short until reviewers confirm them, so some suggested days are longer than they look. The choice between own and rental car doesn't change the plan yet. Needs the routing engine, so planning won't work on Vercel yet.
+
 ## Design foundations and the screens folder: 29 December 2026
 - **Status:** the owner asked us to build from the supplied screens, starting with the foundations. The details below are proposed, for owner review.
 - **Decision:**

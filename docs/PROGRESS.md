@@ -6,7 +6,7 @@
 
 ## Where we are
 
-**We have finished the groundwork and started on the journey planner.** People can browse places today. They can also see an example trip on a map, but can't enter their own yet.
+**People can now plan their own trip.** They say where they start and where they are going, answer a few questions, and see the journey on a map. They can't change the stops yet.
 
 | Milestone | What it gives people | Status |
 |---|---|---|
@@ -14,7 +14,7 @@
 | 2. Place data | 39 real places in the north | Done |
 | 3. Place search | Search behind the scenes | Done |
 | 4. Browse places | Screens to search and view places | Done |
-| **5. See your journey** | **Your road trip on a map** | **In progress: 4 of 8 tasks done** |
+| **5. See your journey** | **Your road trip on a map** | **In progress: 5 of 8 tasks done** |
 | 6. Days and budget | A day-by-day plan with costs | Not started |
 | 7. Stay and save | Hotels, accounts and saved trips | Not started |
 | Later | Photos, sharing and public journeys | Not started |
@@ -26,7 +26,8 @@
 - **Road routes.** The app can work out the real road, distance and time between places. The journey map uses this.
 - **Stops along the way.** The app can list fuel, food, rest areas, viewpoints, attractions, towns and places to stay near a route, in travel order.
 - **A journey planner.** Give it a start, a destination and any stops, and it returns the route, breaks, fuel, sights, places to stay and warnings.
-- **The journey map.** Your route on a map beside an itinerary. Clicking a stop in either one opens it in both. It shows an example trip, Lahore to Karimabad in Hunza.
+- **The journey map.** Your route on a map beside an itinerary. Clicking a stop in either one opens it in both.
+- **Plan your own trip.** The landing page and four short questions lead to a journey, with overnight stops chosen for you.
 - **A review page for our team.** Someone can confirm or correct places, drive times and stops, and the app uses their answers. They join by invite and sign in. The code is ready to go online: see the [hosting plan](plans/hosting.md).
 
 ## What we are doing now: Milestone 5
@@ -37,14 +38,14 @@
 | 2. Find fuel, food, viewpoints and stays along a route | Done |
 | 3. Combine the route and stops into one journey | Done |
 | 4. Show the journey on a map, linked to an itinerary panel | Done, ready for owner review |
-| 5. Ask simple questions to start a trip | Next |
-| 6. Add, remove and reorder stops, and choose nights | To do |
+| 5. Ask simple questions to start a trip | Done, ready for owner review |
+| 6. Add, remove and reorder stops, and choose nights | Next |
 | 7. Add places to a journey while browsing | To do |
 | 8. Final testing and polish | To do |
 
 **New designs:** we are now building from the supplied screens. The foundations are done: colours, fonts, logo, icons, map style, illustrations and controls.
 
-**Next is task 5:** the landing page and a few simple questions, so people can plan their own trip.
+**Next is task 6:** let people add, remove and reorder stops, choose nights and share the trip by link.
 
 The first route we are perfecting is Lahore, Islamabad, Naran, Hunza.
 
