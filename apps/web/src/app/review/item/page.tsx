@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { cookies } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ServiceUnavailable } from "@/components/notice";
@@ -7,7 +6,8 @@ import { CurrentData, History } from "@/components/review-detail";
 import { ReviewForm } from "@/components/review-form";
 import { StatusBadge } from "@/components/review-list";
 import type { SearchParams } from "@/lib/filters";
-import { getReviewItem, initialValues, listHref } from "@/lib/review";
+import { initialValues, listHref } from "@/lib/review";
+import { getReviewItem, requireAccess } from "@/lib/review-server";
 import { saveReview } from "../actions";
 
 export const metadata: Metadata = {
@@ -26,13 +26,13 @@ export default async function ReviewItemPage({
   const params = await searchParams;
   const result = await getReviewItem(one(params.ref));
   if (!result.ok) {
+    requireAccess(result);
     if (result.reason !== "unavailable") notFound();
     return <ServiceUnavailable failure={result} />;
   }
   const { item, facts, history } = result.data;
   const drive = one(params.drive);
   const kind = one(params.kind);
-  const reviewer = (await cookies()).get("reviewer")?.value ?? "";
   return (
     <div className="max-w-2xl">
       <Link href={listHref(item.type, drive, kind)} className="link">
@@ -46,7 +46,7 @@ export default async function ReviewItemPage({
       <CurrentData detail={result.data} />
       <ReviewForm
         type={item.type}
-        initial={initialValues(facts, reviewer)}
+        initial={initialValues(facts)}
         save={saveReview.bind(null, {
           ref: item.ref,
           type: item.type,

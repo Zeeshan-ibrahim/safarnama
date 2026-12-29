@@ -87,7 +87,6 @@ class ReviewIn(BaseModel):
     ref: Annotated[str, Field(max_length=320)]
     outcome: ReviewOutcome
     basis: ReviewBasis
-    reviewer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     source_url: Annotated[HttpUrl, Field(max_length=2000)] | None = None
     note: Annotated[str, Trimmed] | None = None
     facts: Facts = Facts()
@@ -104,6 +103,29 @@ class ReviewIn(BaseModel):
             if self.facts != Facts():
                 raise ValueError("To correct a detail, choose Confirm and enter the right value.")
         return self
+
+
+class SignInIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    email: Annotated[str, Field(max_length=254)]
+    password: Annotated[str, Field(max_length=128)]
+
+
+class SetPasswordIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: Annotated[str, Field(max_length=100)]
+    password: Annotated[str, Field(min_length=12, max_length=128)]
+
+
+class SessionOut(BaseModel):
+    token: str
+    expires_in_seconds: int
+
+
+class ReviewerOut(BaseModel):
+    name: str
 
 
 class Item(BaseModel):

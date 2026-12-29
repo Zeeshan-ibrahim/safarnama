@@ -11,7 +11,7 @@ const none = {
   drive_minutes: null,
   access: null,
 };
-const base = { outcome: "confirmed", basis: "visited", reviewer: "Tester" };
+const base = { outcome: "confirmed", basis: "visited" };
 
 describe("review", () => {
   it("joins hours and minutes, and leaves blanks out", () => {
@@ -27,9 +27,9 @@ describe("review", () => {
   });
 
   it("splits a drive time back into hours and minutes", () => {
-    const values = initialValues({ ...none, drive_minutes: 135 }, "Tester");
+    const values = initialValues({ ...none, drive_minutes: 135 });
     expect([values.drive_hours, values.drive_rest]).toEqual(["2", "15"]);
-    expect(initialValues(none, "").drive_hours).toBe("");
+    expect(initialValues(none).drive_hours).toBe("");
   });
 
   it("sends no values with a problem", () => {
@@ -58,6 +58,9 @@ describe("review", () => {
         detail: [{ loc: ["body", "source_url"], msg: "Not a URL" }],
       }),
     ).toBe("Link: Not a URL");
+    expect(errorMessage(401, { detail: "not_signed_in" })).toMatch(
+      /sign in again/i,
+    );
     expect(errorMessage(503, { detail: "database_unavailable" })).toMatch(
       /wasn't saved/,
     );

@@ -11,7 +11,7 @@ from sqlalchemy import cast, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from safarnama_api.domain.vocabulary import PlaceKind, ReviewOutcome, VerificationStatus
-from safarnama_api.persistence.models import Place, Review, RouteStop, SeasonalWindow
+from safarnama_api.persistence.models import Place, Review, Reviewer, RouteStop, SeasonalWindow
 from safarnama_api.review.apply import (
     apply_to_place,
     combined_facts,
@@ -172,7 +172,7 @@ class ReviewService:
             history=[PastReview.model_validate(r, from_attributes=True) for r in reversed(history)],
         )
 
-    def save(self, review: ReviewIn) -> None:
+    def save(self, review: ReviewIn, reviewer: Reviewer) -> None:
         """Adds a review and applies it. Earlier reviews are kept. The caller commits."""
         place = None
         if review.ref.startswith("place:"):
@@ -200,7 +200,8 @@ class ReviewService:
                 ref=review.ref,
                 outcome=review.outcome,
                 basis=review.basis,
-                reviewer=review.reviewer,
+                reviewer=reviewer.name,
+                reviewer_id=reviewer.id,
                 source_url=str(review.source_url) if review.source_url else None,
                 note=review.note,
                 facts=facts,

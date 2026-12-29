@@ -126,10 +126,14 @@ async function errorCode(response: Response): Promise<string> {
   return `http_${response.status}`;
 }
 
-export async function get<T>(path: string): Promise<ApiResult<T>> {
+export async function get<T>(
+  path: string,
+  token?: string,
+): Promise<ApiResult<T>> {
   try {
     const response = await fetch(`${getApiBaseUrl()}${path}`, {
       cache: "no-store",
+      headers: token ? { authorization: `Bearer ${token}` } : undefined,
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (response.ok) return { ok: true, data: (await response.json()) as T };

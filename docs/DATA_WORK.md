@@ -39,7 +39,7 @@ None of our 39 places has these yet.
 
 ## How to record an answer
 
-Run `make dev-api` and `make dev-web`, then open `/review` in the web app. It covers map points, open months, visit times, drive times, jeep roads and closed stops.
+Run `make dev-api` and `make dev-web`. Create an account with `make reviewer-invite`, open the link it prints, then use `/review` in the web app. It covers map points, open months, visit times, drive times, jeep roads and closed stops.
 
 - **Reviewers can use** what they have seen, what local people tell them, and websites. They must not copy from Google Maps.
 - **Back up often** with `make review-backup`. The answers exist only in your local database.

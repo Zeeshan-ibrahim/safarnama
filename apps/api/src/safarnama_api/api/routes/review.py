@@ -1,6 +1,6 @@
 """Internal endpoints for our own reviewers. Off unless SAFARNAMA_REVIEW_ENABLED is set.
 
-There is no sign-in yet, so this must only ever be switched on locally.
+Everything except signing in needs a session token in the Authorization header.
 """
 
 from collections.abc import Iterator
@@ -8,10 +8,22 @@ from datetime import UTC, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
 from safarnama_api.config import Settings, get_settings
 from safarnama_api.db import Database
-from safarnama_api.review.schemas import Item, ItemDetail, ReviewIn
+from safarnama_api.persistence.models import Reviewer
+from safarnama_api.review import auth
+from safarnama_api.review.schemas import (
+    Item,
+    ItemDetail,
+    ReviewerOut,
+    ReviewIn,
+    SessionOut,
+    SetPasswordIn,
+    SignInIn,
+)
 from safarnama_api.review.service import (
     InvalidReviewError,
     NoRouteError,
@@ -32,24 +44,50 @@ router = APIRouter(prefix="/review", tags=["review"], dependencies=[Depends(_ena
 Ref = Annotated[str, Query(max_length=320)]
 
 
-def get_service(
-    request: Request, settings: Annotated[Settings, Depends(get_settings)]
-) -> Iterator[ReviewService]:
+def get_session(request: Request) -> Iterator[Session]:
     database: Database = request.app.state.database
+    with database.session() as session:
+        yield session
+
+
+Db = Annotated[Session, Depends(get_session)]
+Bearer = Annotated[HTTPAuthorizationCredentials | None, Depends(HTTPBearer(auto_error=False))]
+
+
+def get_reviewer(session: Db, bearer: Bearer) -> Reviewer:
+    reviewer = (
+        auth.current_reviewer(session, bearer.credentials, datetime.now(UTC)) if bearer else None
+    )
+    if reviewer is None:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED,
+            detail="not_signed_in",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return reviewer
+
+
+CurrentReviewer = Annotated[Reviewer, Depends(get_reviewer)]
+# For endpoints that need someone signed in but don't use who it is.
+signed_in = [Depends(get_reviewer)]
+
+
+def get_service(
+    session: Db, settings: Annotated[Settings, Depends(get_settings)]
+) -> Iterator[ReviewService]:
     provider = ValhallaProvider(
         str(settings.routing_url) if settings.routing_url else None,
         timeout_seconds=settings.routing_timeout_seconds,
         map_data_date=settings.routing_map_date,
     )
     try:
-        with database.session() as session:
-            yield ReviewService(
-                session=session,
-                provider=provider,
-                now=datetime.now(UTC),
-                max_road_gap_meters=settings.routing_max_road_gap_meters,
-                include_synthetic=settings.include_synthetic_data,
-            )
+        yield ReviewService(
+            session=session,
+            provider=provider,
+            now=datetime.now(UTC),
+            max_road_gap_meters=settings.routing_max_road_gap_meters,
+            include_synthetic=settings.include_synthetic_data,
+        )
     finally:
         provider.close()
 
@@ -61,13 +99,51 @@ def _not_found() -> HTTPException:
     return HTTPException(status.HTTP_404_NOT_FOUND, detail="item_not_found")
 
 
-@router.get("/items")
+def _session_out(token: str) -> SessionOut:
+    return SessionOut(token=token, expires_in_seconds=int(auth.SESSION_LIFETIME.total_seconds()))
+
+
+@router.post("/sign-in")
+def sign_in(session: Db, body: SignInIn) -> SessionOut:
+    token = auth.sign_in(session, email=body.email, password=body.password, now=datetime.now(UTC))
+    session.commit()  # also when it failed, to count the attempt
+    if token is None:
+        # The same answer for a wrong password, an unknown email and a locked account.
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="sign_in_failed")
+    return _session_out(token)
+
+
+@router.post("/set-password")
+def set_password(session: Db, body: SetPasswordIn) -> SessionOut:
+    """Uses an invite link to choose a password, and signs in."""
+    token = auth.accept_invite(
+        session, token=body.token, password=body.password, now=datetime.now(UTC)
+    )
+    if token is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, detail="invite_not_valid")
+    session.commit()
+    return _session_out(token)
+
+
+@router.post("/sign-out", status_code=status.HTTP_204_NO_CONTENT)
+def sign_out(session: Db, bearer: Bearer) -> None:
+    if bearer:
+        auth.sign_out(session, bearer.credentials)
+        session.commit()
+
+
+@router.get("/me")
+def me(reviewer: CurrentReviewer) -> ReviewerOut:
+    return ReviewerOut(name=reviewer.name)
+
+
+@router.get("/items", dependencies=signed_in)
 def list_items(service: Service) -> list[Item]:
     """Every destination, attraction and drive, with its review status."""
     return service.items()
 
 
-@router.get("/stops")
+@router.get("/stops", dependencies=signed_in)
 def list_stops(service: Service, drive: Ref, kind: StopKind) -> list[Item]:
     """Stops of one kind near a drive, in travel order."""
     try:
@@ -78,7 +154,7 @@ def list_stops(service: Service, drive: Ref, kind: StopKind) -> list[Item]:
         raise HTTPException(status.HTTP_409_CONFLICT, detail=exc.reason.value) from exc
 
 
-@router.get("/item")
+@router.get("/item", dependencies=signed_in)
 def get_item(service: Service, ref: Ref) -> ItemDetail:
     try:
         return service.detail(ref)
@@ -87,10 +163,10 @@ def get_item(service: Service, ref: Ref) -> ItemDetail:
 
 
 @router.post("/item", status_code=status.HTTP_204_NO_CONTENT)
-def save_review(service: Service, review: ReviewIn) -> None:
+def save_review(service: Service, reviewer: CurrentReviewer, review: ReviewIn) -> None:
     """Record an answer. Confirmed values are used straight away."""
     try:
-        service.save(review)
+        service.save(review, reviewer)
     except UnknownItemError as exc:
         raise _not_found() from exc
     except InvalidReviewError as exc:

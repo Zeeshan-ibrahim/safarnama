@@ -233,17 +233,6 @@ function Fields({ type, initial }: { type: ItemType; initial: FormValues }) {
             className={FIELD}
           />
         </label>
-        <label className={LABEL}>
-          Your name
-          <input
-            name="reviewer"
-            required
-            maxLength={80}
-            autoComplete="name"
-            defaultValue={initial.reviewer}
-            className={FIELD}
-          />
-        </label>
       </div>
     </>
   );

@@ -17,6 +17,7 @@ dependencies = [
 
 [project.scripts]
 safarnama-data = "safarnama_api.importer.cli:main"
+safarnama-reviewers = "safarnama_api.review.cli:main"
 safarnama-route-report = "safarnama_api.routing.report:main"
 safarnama-stops = "safarnama_api.stops.cli:main"
 

@@ -1,18 +1,17 @@
 import type { Metadata } from "next";
 import Form from "next/form";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Notice, ServiceUnavailable } from "@/components/notice";
+import { ReviewerBar } from "@/components/reviewer-bar";
 import { ReviewList } from "@/components/review-list";
 import type { SearchParams } from "@/lib/filters";
+import { listHref, type ReviewItem, STOP_KINDS, TABS } from "@/lib/review";
 import {
+  getReviewer,
   getReviewItems,
   getReviewStops,
-  listHref,
-  type ReviewItem,
-  STOP_KINDS,
-  TABS,
-} from "@/lib/review";
+  requireAccess,
+} from "@/lib/review-server";
 
 export const metadata: Metadata = {
   title: "Review",
@@ -94,9 +93,12 @@ export default async function ReviewPage({
   searchParams: Promise<SearchParams>;
 }) {
   const params = await searchParams;
-  const result = await getReviewItems();
+  const [result, reviewer] = await Promise.all([
+    getReviewItems(),
+    getReviewer(),
+  ]);
   if (!result.ok) {
-    if (result.code === "review_disabled") notFound();
+    requireAccess(result);
     return <ServiceUnavailable failure={result} />;
   }
   const items = result.data;
@@ -109,6 +111,7 @@ export default async function ReviewPage({
   const kind = first(params.kind) in STOP_KINDS ? first(params.kind) : "fuel";
   return (
     <>
+      {reviewer.ok && <ReviewerBar name={reviewer.data.name} />}
       <h1 className="text-3xl font-semibold">Check our travel data</h1>
       <p className="text-muted mt-2 max-w-2xl">
         Pick something, check it, and confirm or correct it. What you confirm is

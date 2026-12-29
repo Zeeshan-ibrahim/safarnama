@@ -16,7 +16,7 @@
 
 ## Engineering
 11. What does the actual repository already implement? Confirm stack, deployment, and CI.
-12. Which authentication approach?
+12. Which authentication approach for travellers? (Decided 29 December 2026 for our own reviewers: invite-only accounts in our database.)
 13. What privacy, retention, and account-deletion rules?
 14. Which analytics and observability tools?
 

@@ -295,6 +295,39 @@ class RouteStop(Base):
     source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_sources.id"), nullable=False)
 
 
+class Reviewer(Base):
+    """Someone on our team who can check travel data. Not a traveller account."""
+
+    __tablename__ = "reviewers"
+    __table_args__ = (
+        CheckConstraint("email = lower(email)", name="email_lowercase"),
+        UniqueConstraint("email"),
+        UniqueConstraint("invite_hash"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(200))
+    invite_hash: Mapped[str | None] = mapped_column(String(64))
+    invite_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False)
+    locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class ReviewerSession(Base):
+    __tablename__ = "reviewer_sessions"
+    __table_args__ = (Index("ix_reviewer_sessions_reviewer_id", "reviewer_id"),)
+
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    reviewer_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("reviewers.id", ondelete="CASCADE"), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class Review(Base):
     """One answer from our team. Rows are only ever added; the newest one counts.
 
@@ -312,7 +345,8 @@ class Review(Base):
     ref: Mapped[str] = mapped_column(String(320), nullable=False)
     outcome: Mapped[str] = mapped_column(String(20), nullable=False)
     basis: Mapped[str] = mapped_column(String(20), nullable=False)
-    reviewer: Mapped[str] = mapped_column(String(80), nullable=False)
+    reviewer: Mapped[str] = mapped_column(String(80), nullable=False)  # name at the time
+    reviewer_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("reviewers.id"))
     source_url: Mapped[str | None] = mapped_column(Text)
     note: Mapped[str | None] = mapped_column(Text)
     facts: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)

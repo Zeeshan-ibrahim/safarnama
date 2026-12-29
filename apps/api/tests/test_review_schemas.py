@@ -10,19 +10,17 @@ BASE = {
     "ref": "place:fictional-lake",
     "outcome": "confirmed",
     "basis": "visited",
-    "reviewer": "Test Reviewer",
 }
 
 
 def test_a_visit_needs_no_link() -> None:
-    review = ReviewIn.model_validate({**BASE, "reviewer": "  Test Reviewer "})
-    assert review.reviewer == "Test Reviewer"
+    assert ReviewIn.model_validate(BASE).source_url is None
 
 
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        ({"reviewer": "  "}, "at least 1"),
+        ({"reviewer": "Someone Else"}, "Extra"),
         ({"basis": "online"}, "Add the link"),
         ({"source_url": "javascript:alert(1)"}, "URL"),
         ({"source_url": "https://www.google.com/maps/dir/a/b"}, "Google Maps"),

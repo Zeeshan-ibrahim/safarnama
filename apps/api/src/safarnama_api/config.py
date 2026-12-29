@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     database_connect_timeout_seconds: int = Field(default=3, ge=1, le=30)
     # Fictional fixture records are hidden from the API unless this is switched on.
     include_synthetic_data: bool = False
-    # The internal review pages. They have no sign-in, so only switch them on locally.
+    # The internal review pages, for invited reviewers.
     review_enabled: bool = False
     # Local routing engine. Unset means every leg is reported as unavailable.
     routing_url: HttpUrl | None = None

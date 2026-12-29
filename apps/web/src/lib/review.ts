@@ -1,8 +1,5 @@
-// Client for the internal review endpoints. Types mirror
-// apps/api/src/safarnama_api/review/schemas.py.
-
-import { get } from "./api";
-import { getApiBaseUrl } from "./config";
+// Types, labels and form rules for the internal review pages. Types mirror
+// apps/api/src/safarnama_api/review/schemas.py. API calls are in review-server.ts.
 
 export type ItemType = "destination" | "attraction" | "drive" | "stop";
 export type ItemStatus = "open" | "confirmed" | "problem";
@@ -82,22 +79,15 @@ export const BASIS_LABEL: Record<Basis, string> = {
   online: "I checked online",
 };
 
-export const getReviewItems = () => get<ReviewItem[]>("/review/items");
-export const getReviewItem = (ref: string) =>
-  get<ItemDetail>(`/review/item?${new URLSearchParams({ ref })}`);
-export const getReviewStops = (drive: string, kind: string) =>
-  get<ReviewItem[]>(`/review/stops?${new URLSearchParams({ drive, kind })}`);
-
 /** The form's fields as text, so they can be shown again if saving fails. */
 export type FormValues = Record<string, string>;
 
 const text = (value: string | number | null | undefined) =>
   value === null || value === undefined ? "" : String(value);
 
-export function initialValues(facts: Facts, reviewer: string): FormValues {
+export function initialValues(facts: Facts): FormValues {
   const drive = facts.drive_minutes;
   return {
-    reviewer,
     outcome: "confirmed",
     lat: text(facts.lat),
     lon: text(facts.lon),
@@ -143,7 +133,6 @@ export function reviewBody(ref: string, form: FormValues) {
     ref,
     outcome: form.outcome,
     basis: form.basis,
-    reviewer: form.reviewer ?? "",
     source_url: filled("source_url"),
     note: filled("note"),
     facts,
@@ -152,7 +141,6 @@ export function reviewBody(ref: string, form: FormValues) {
 
 const FIELD_LABELS: Record<string, string> = {
   basis: "How do you know?",
-  reviewer: "Your name",
   source_url: "Link",
   note: "Note",
   lat: "Latitude",
@@ -174,30 +162,11 @@ export function errorMessage(status: number, body: unknown): string {
     const message = (msg ?? "Not valid").replace(/^Value error, /, "");
     return label ? `${label}: ${message}` : message;
   }
+  if (status === 401) {
+    return "Your sign-in has ended. Sign in again in another tab, then press Save here.";
+  }
   if (detail === "item_not_found") return "This item no longer exists.";
   return "Your answer wasn't saved. Please try again.";
-}
-
-/** Returns an error message, or null when saved. */
-export async function postReview(
-  ref: string,
-  form: FormValues,
-): Promise<string | null> {
-  try {
-    const response = await fetch(`${getApiBaseUrl()}/review/item`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(reviewBody(ref, form)),
-      signal: AbortSignal.timeout(8_000),
-    });
-    if (response.ok) return null;
-    return errorMessage(
-      response.status,
-      await response.json().catch(() => null),
-    );
-  } catch {
-    return "Your answer wasn't saved because the server didn't respond. Please try again.";
-  }
 }
 
 /** Where to go back to: the same list the item was opened from. */

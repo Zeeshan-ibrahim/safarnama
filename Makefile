@@ -7,10 +7,11 @@ DATA_FILES ?= ../../data/fixtures/synthetic/*.yaml ../../data/curated/staging/*.
 
 # Written by `make routing-setup`: the date of the map data in use.
 -include .routing/map.env
+WEB_URL ?= http://localhost:3000
 LOCAL_ROUTING_URL ?= http://127.0.0.1:8002
 ROUTING_ENV = SAFARNAMA_ROUTING_URL=$(LOCAL_ROUTING_URL) $(if $(ROUTING_MAP_DATE),SAFARNAMA_ROUTING_MAP_DATE=$(ROUTING_MAP_DATE))
 
-.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report stops-load stops-report review-backup dev-api dev-web lint format typecheck test test-integration test-routing check
+.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report stops-load stops-report reviewer-invite reviewer-disable review-backup dev-api dev-web lint format typecheck test test-integration test-routing check
 
 help: ## List available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-18s %s\n", $$1, $$2}'
@@ -63,9 +64,15 @@ stops-report: ## Write docs/reports/stops-report.md (needs the routing engine)
 	mkdir -p docs/reports
 	cd $(API) && $(ROUTING_ENV) uv run safarnama-stops report --config ../../data/routing/report.yaml --output ../../docs/reports/stops-report.md --database-url $(LOCAL_DATABASE_URL) ../../data/curated/staging/*.yaml
 
-review-backup: ## Save the team's reviews to .backups/ (they exist only in your local database)
+reviewer-invite: ## Invite a reviewer or reset their password: make reviewer-invite EMAIL=... NAME="..."
+	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers invite --email "$(EMAIL)" --name "$(NAME)" --web-url $(WEB_URL)
+
+reviewer-disable: ## Stop a reviewer signing in: make reviewer-disable EMAIL=...
+	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers disable --email "$(EMAIL)"
+
+review-backup: ## Save the team's reviews and accounts to .backups/ (they exist only in your local database)
 	mkdir -p .backups
-	docker compose exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --data-only -t reviews' > .backups/reviews-$$(date +%Y%m%d-%H%M%S).sql
+	docker compose exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --data-only -t reviewers -t reviews' > .backups/reviews-$$(date +%Y%m%d-%H%M%S).sql
 	@ls -t .backups | head -1
 
 dev-api: ## Run the API with reload on http://127.0.0.1:8000

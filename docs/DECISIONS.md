@@ -2,8 +2,18 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Reviewer sign-in and hosting: 29 December 2026
+- **Status:** accepted: reviewers work from their own laptops and need a sign-in; host on Vercel first and move to AWS later. The sign-in design is proposed. **Owner:** product owner.
+- **Decision:**
+  - Accounts are for our reviewers only and live in our own database, so no paid service is needed and nothing changes when we move to AWS. Traveller accounts are a separate, later decision.
+  - Invite-only. We create a link that works once, for 7 days, and the reviewer chooses their own password. A new link also resets a forgotten password.
+  - Passwords are stored as scrypt hashes. Invite links and sessions are stored only as hashes. Sessions last 14 days.
+  - Ten wrong passwords lock the account for 15 minutes. The error never says whether an email has an account.
+  - Each answer is saved under the signed-in account, so nobody can answer as someone else.
+- **Next:** [plans/hosting.md](plans/hosting.md).
+
 ## Team review of travel data: 29 December 2026
-- **Status:** requested by the product owner. The details below are proposed, for owner review.
+- **Status:** accepted: the review page and one approval being enough. The other details are proposed. **Owner:** product owner.
 - **Decision:**
   - An internal page, `/review`, lists destinations, attractions, drives and stops for our own team to confirm, correct or report.
   - One person's confirmation is enough. It is used straight away, with no second approval.
@@ -12,7 +22,7 @@ Add newest accepted decisions at the top with date, status, context, decision, c
   - A stop reported as a problem is no longer suggested. A place reported as a problem loses its verified status but stays visible.
   - Google Maps links are refused as a source, because its terms don't allow copying its data.
 - **For task 3:** use `confirmed_drives` for drive times and jeep warnings before the routing engine's own times.
-- **Limits:** there is no sign-in, so the page is off unless `SAFARNAMA_REVIEW_ENABLED` is set, and must only be used locally. Sign-in is needed before anyone uses it over the internet (open question 12). Region `coverage_status` can't be changed here.
+- **Limits:** the page is off unless `SAFARNAMA_REVIEW_ENABLED` is set. Region `coverage_status` can't be changed here.
 
 ## Stops along a route: 29 December 2026
 - **Status:** proposed, for owner review.

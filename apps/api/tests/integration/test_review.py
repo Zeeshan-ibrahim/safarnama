@@ -11,9 +11,9 @@ from pydantic import SecretStr
 from sqlalchemy import Engine, delete, select
 from sqlalchemy.orm import Session
 
-from safarnama_api.api.routes.review import get_service
+from safarnama_api.api.routes.review import get_reviewer, get_service
 from safarnama_api.config import Settings
-from safarnama_api.persistence.models import Review
+from safarnama_api.persistence.models import Review, Reviewer
 from safarnama_api.review.apply import ConfirmedDrive, confirmed_drives
 from safarnama_api.review.schemas import Access
 from safarnama_api.review.service import ReviewService
@@ -75,16 +75,22 @@ def client(engine: Engine, test_db_url: str, tmp_path: Path) -> Iterator[TestCli
         include_synthetic_data=True,
         review_enabled=True,
     )
+    with Session(engine, expire_on_commit=False) as s, s.begin():
+        tester = Reviewer(email="tester@example.org", name="Tester", active=True, failed_attempts=0)
+        s.add(tester)
     with make_client(settings) as c:
-        c.app.dependency_overrides[get_service] = service  # type: ignore[attr-defined]
+        overrides = c.app.dependency_overrides  # type: ignore[attr-defined]
+        overrides[get_service] = service
+        overrides[get_reviewer] = lambda: tester
         yield c
     with Session(engine) as s, s.begin():
         s.execute(delete(Review))
+        s.execute(delete(Reviewer))
     load_fixture(engine)
 
 
 def _save(client: TestClient, ref: str, expect: int = 204, **change: Any) -> Any:
-    body = {"ref": ref, "outcome": "confirmed", "basis": "visited", "reviewer": "Tester"}
+    body = {"ref": ref, "outcome": "confirmed", "basis": "visited"}
     response = client.post("/review/item", json={**body, **change})
     assert response.status_code == expect, response.text
     return None if expect == 204 else response.json()["detail"]
@@ -158,6 +164,7 @@ def test_a_problem_undoes_the_confirmation_and_keeps_history(client: TestClient)
     detail = _detail(client, LAKE)
     assert detail["item"]["status"] == "confirmed"
     assert [h["outcome"] for h in detail["history"]] == ["confirmed", "problem"]
+    assert {h["reviewer"] for h in detail["history"]} == {"Tester"}
 
 
 def test_drive_times(client: TestClient, engine: Engine) -> None:

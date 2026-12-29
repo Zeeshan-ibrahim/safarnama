@@ -1,5 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReviewItem } from "@/lib/review";
+import { SetPasswordForm, SignInForm } from "./sign-in-forms";
 import { ReviewForm } from "./review-form";
 import { ReviewList } from "./review-list";
 
@@ -62,7 +63,7 @@ describe("ReviewForm", () => {
     save.mockResolvedValue({
       attempt: 1,
       error: "Add the link you checked.",
-      values: { outcome: "confirmed", reviewer: "Tester", lat: "1.5" },
+      values: { outcome: "confirmed", note: "Typed", lat: "1.5" },
     });
     const { container } = render(
       <ReviewForm
@@ -75,7 +76,29 @@ describe("ReviewForm", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Not saved. Add the link you checked.",
     );
-    expect(screen.getByLabelText("Your name")).toHaveValue("Tester");
+    expect(screen.getByLabelText(/^Note for the team/)).toHaveValue("Typed");
     expect(screen.getByLabelText("Latitude")).toHaveValue(1.5);
+  });
+});
+
+describe("sign-in forms", () => {
+  it("keeps the email but not the password when signing in fails", async () => {
+    const signIn = vi
+      .fn()
+      .mockResolvedValue({ error: "Wrong.", email: "person@example.org" });
+    const { container } = render(<SignInForm signIn={signIn} />);
+    fireEvent.submit(container.querySelector("form")!);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Wrong.");
+    expect(screen.getByLabelText("Email")).toHaveValue("person@example.org");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+
+  it("sends the invite code from the end of the link", async () => {
+    window.location.hash = "#made-up-code";
+    const setPassword = vi.fn().mockResolvedValue("Not valid.");
+    const { container } = render(<SetPasswordForm setPassword={setPassword} />);
+    fireEvent.submit(container.querySelector("form")!);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not valid.");
+    expect(setPassword.mock.calls[0]![1].get("token")).toBe("made-up-code");
   });
 });

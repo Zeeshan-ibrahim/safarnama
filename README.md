@@ -32,7 +32,9 @@ make db-up               # start local PostGIS on 127.0.0.1:5433
 | Command | Does |
 |---|---|
 | `make dev-api` | API on http://127.0.0.1:8000 (`/health`, `/health/ready`, `/docs`) |
-| `make review-backup` | Save the team's review answers to `.backups/` (not in Git) |
+| `make reviewer-invite EMAIL=... NAME="..."` | Print a one-time link to join as a reviewer, or to reset a password. Add `WEB_URL=...` if the web app isn't on port 3000 |
+| `make reviewer-disable EMAIL=...` | Stop a reviewer signing in |
+| `make review-backup` | Save review answers and reviewer accounts to `.backups/` (not in Git) |
 | `make dev-web` | Web on http://localhost:3000 |
 | `make lint` / `make format` / `make typecheck` | ESLint + Ruff / Prettier + Ruff / tsc + mypy |
 | `make test` | Unit tests (no database needed) |
@@ -83,7 +85,7 @@ These read from the local database, so load it first with `make db-up db-migrate
 | `GET /regions` | Regions with coverage status and destination count |
 | `GET /tags` | Interest tags in use (none on real data until the tag list is agreed) |
 | `GET /destinations` | Destinations filtered by `q`, `region`, `tag` (repeatable, matches any) and `month`, with `limit` and `offset` |
-| `/review/*` | Internal: team checks. Off unless `SAFARNAMA_REVIEW_ENABLED=true` (`make dev-api` sets it). No sign-in, so local use only |
+| `/review/*` | Internal: team checks. Off unless `SAFARNAMA_REVIEW_ENABLED=true` (`make dev-api` sets it). Reviewers sign in by invite |
 | `GET /destinations/{slug}` | One destination with its attractions, sources and freshness |
 
 - `month` leaves out destinations stated to be out of season. Destinations with no season data are kept and marked `not_stated`.
