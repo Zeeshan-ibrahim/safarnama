@@ -4,6 +4,7 @@ import { cache } from "react";
 import { DestinationView } from "@/components/destination-view";
 import { ServiceUnavailable } from "@/components/notice";
 import { getDestination } from "@/lib/api";
+import { requireAccount } from "@/lib/review-server";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -16,7 +17,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function DestinationPage({ params }: Props) {
-  const result = await load((await params).slug);
+  const { slug } = await params;
+  const failure = await requireAccount(`/destinations/${slug}`);
+  if (failure) return <ServiceUnavailable failure={failure} />;
+  const result = await load(slug);
   if (result.ok) return <DestinationView destination={result.data} />;
   if (result.reason === "not_found") notFound();
   return <ServiceUnavailable failure={result} />;

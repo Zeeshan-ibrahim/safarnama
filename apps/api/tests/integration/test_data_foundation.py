@@ -26,6 +26,11 @@ TABLES = {
     "places",
     "place_tags",
     "seasonal_windows",
+    "route_stops",
+    "reviews",
+    "drives",
+    "reviewers",
+    "reviewer_sessions",
 }
 
 

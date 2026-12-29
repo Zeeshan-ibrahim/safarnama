@@ -13,10 +13,11 @@
 8. Which trusted sources/local partners verify destination and road data?
 9. How will fuel, stays, tolls, tickets, and activity costs be refreshed?
 10. Which LLM provider is approved and what data may be sent?
+15. Settled: our team uploads its own pictures, kept on Cloudinary now and S3 later. See `DECISIONS.md`. Still open: whether Cloudinary's free plan terms allow our use.
 
 ## Engineering
 11. What does the actual repository already implement? Confirm stack, deployment, and CI.
-12. Which authentication approach?
+12. Which authentication approach for travellers? (Decided 29 December 2026: accounts in our own database, by invite or by a request that an admin approves.)
 13. What privacy, retention, and account-deletion rules?
 14. Which analytics and observability tools?
 

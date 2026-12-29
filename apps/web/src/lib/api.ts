@@ -42,8 +42,15 @@ export interface Tag {
   label: string;
 }
 
+export interface Picture {
+  small: string;
+  large: string;
+  alt: string;
+}
+
 interface Place {
   slug: string;
+  pictures: Picture[]; // the main one first
   name: string;
   aliases: string[];
   category: string | null;
@@ -126,13 +133,21 @@ async function errorCode(response: Response): Promise<string> {
   return `http_${response.status}`;
 }
 
-async function get<T>(path: string): Promise<ApiResult<T>> {
+export async function request<T>(
+  path: string,
+  init: RequestInit,
+  timeoutMs = TIMEOUT_MS,
+): Promise<ApiResult<T>> {
   try {
     const response = await fetch(`${getApiBaseUrl()}${path}`, {
+      ...init,
       cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
-    if (response.ok) return { ok: true, data: (await response.json()) as T };
+    if (response.ok) {
+      const data = response.status === 204 ? undefined : await response.json();
+      return { ok: true, data: data as T };
+    }
     const code = await errorCode(response);
     if (response.status === 404)
       return { ok: false, reason: "not_found", code };
@@ -145,6 +160,22 @@ async function get<T>(path: string): Promise<ApiResult<T>> {
     return { ok: false, reason: "unavailable", code: "api_unreachable" };
   }
 }
+
+export const get = <T>(path: string, token?: string) =>
+  request<T>(path, {
+    headers: token ? { authorization: `Bearer ${token}` } : undefined,
+  });
+
+export const post = <T>(path: string, body: unknown, timeoutMs?: number) =>
+  request<T>(
+    path,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    timeoutMs,
+  );
 
 export const getRegions = () => get<RegionWithCount[]>("/regions");
 export const getTags = () => get<Tag[]>("/tags");

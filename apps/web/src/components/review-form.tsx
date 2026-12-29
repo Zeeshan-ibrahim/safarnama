@@ -1,0 +1,188 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import { Message } from "./notice";
+import type { SaveState } from "@/app/review/actions";
+import { MONTHS } from "@/lib/format";
+import type { FormValues, ItemType } from "@/lib/review";
+import { Evidence, FIELD, Group, LABEL, Radio } from "./review/form-parts";
+import { PointFields } from "./review/point-fields";
+
+function Fields({ type, initial }: { type: ItemType; initial: FormValues }) {
+  const [outcome, setOutcome] = useState(initial.outcome ?? "confirmed");
+  const [basis, setBasis] = useState(initial.basis ?? "");
+  const [access, setAccess] = useState(initial.access ?? "");
+  const confirming = outcome === "confirmed";
+  const place = type === "destination" || type === "attraction";
+
+  const number = (name: string, label: string, props = {}) => (
+    <label className={LABEL}>
+      {label}
+      <input
+        type="number"
+        inputMode="decimal"
+        name={name}
+        defaultValue={initial[name]}
+        className={FIELD}
+        {...props}
+      />
+    </label>
+  );
+  const month = (name: string, label: string) => (
+    <label className={LABEL}>
+      {label}
+      <select name={name} defaultValue={initial[name]} className={FIELD}>
+        <option value="">Not checked</option>
+        {MONTHS.map((m, i) => (
+          <option key={m} value={i + 1}>
+            {m}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  return (
+    <>
+      <fieldset>
+        <legend className="font-semibold">Is it right?</legend>
+        <div className="mt-1">
+          <Radio
+            name="outcome"
+            value="confirmed"
+            label={
+              type === "stop"
+                ? "Confirm: it is there and open"
+                : "Confirm: the details below are right"
+            }
+            checked={confirming}
+            onChange={setOutcome}
+          />
+          <Radio
+            name="outcome"
+            value="problem"
+            label={
+              type === "stop"
+                ? "Problem: closed, or not there"
+                : "Problem: something is wrong and I don't know the right answer"
+            }
+            checked={!confirming}
+            onChange={setOutcome}
+          />
+        </div>
+      </fieldset>
+
+      {confirming && place && (
+        <>
+          <Group
+            title="Map point"
+            hint="Correct it if the pin is in the wrong place."
+          >
+            <PointFields lat={initial.lat} lon={initial.lon} />
+          </Group>
+          <Group
+            title="Open months"
+            hint="When people can normally get there. Leave empty if you didn't check."
+          >
+            {month("season_start", "First month")}
+            {month("season_end", "Last month")}
+            <label className={`${LABEL} sm:col-span-2`}>
+              Note about the season (travellers will see this)
+              <input
+                name="season_note"
+                maxLength={1000}
+                defaultValue={initial.season_note}
+                className={FIELD}
+              />
+            </label>
+          </Group>
+        </>
+      )}
+      {confirming && type === "attraction" && (
+        <Group
+          title="Time people spend there, in minutes"
+          hint="Leave empty if you didn't check."
+        >
+          {number("visit_min_minutes", "Shortest visit", { min: 1 })}
+          {number("visit_max_minutes", "Longest visit", { min: 1 })}
+        </Group>
+      )}
+      {confirming && type === "drive" && (
+        <>
+          <fieldset className="mt-6">
+            <legend className="font-semibold">How do people get there?</legend>
+            <div className="mt-1">
+              {(
+                [
+                  ["car", "A normal car is fine"],
+                  ["jeep", "It needs a jeep or 4x4"],
+                  ["no_road", "There is no road to it"],
+                ] as const
+              ).map(([value, label]) => (
+                <Radio
+                  key={value}
+                  name="access"
+                  value={value}
+                  label={label}
+                  checked={access === value}
+                  onChange={setAccess}
+                />
+              ))}
+            </div>
+          </fieldset>
+          {access !== "no_road" && (
+            <Group
+              title="Usual drive time"
+              hint="In good weather, without breaks."
+            >
+              {number("drive_hours", "Hours", { min: 0, max: 47 })}
+              {number("drive_rest", "Minutes", { min: 0, max: 59 })}
+            </Group>
+          )}
+        </>
+      )}
+
+      <Evidence
+        initial={initial}
+        basis={basis}
+        onBasis={setBasis}
+        noteLabel={
+          confirming
+            ? "Note for the team (optional)"
+            : "What is wrong? (for the team)"
+        }
+        noteRequired={!confirming}
+      />
+    </>
+  );
+}
+
+export function ReviewForm({
+  type,
+  initial,
+  save,
+}: {
+  type: ItemType;
+  initial: FormValues;
+  save: (previous: SaveState, form: FormData) => Promise<SaveState>;
+}) {
+  const [state, action, pending] = useActionState(save, {
+    attempt: 0,
+    error: null,
+    values: initial,
+  });
+  return (
+    <form action={action} className="border-line rounded-2xl border p-5">
+      {/* React clears the form after each attempt, so rebuild it with what was typed. */}
+      <Fields key={state.attempt} type={type} initial={state.values} />
+      {state.error && (
+        <div role="alert" className="mt-4">
+          <Message tone="alert">Not saved. {state.error}</Message>
+        </div>
+      )}
+      <button type="submit" disabled={pending} className="btn btn-main mt-5">
+        {pending ? "Saving…" : "Save"}
+      </button>
+    </form>
+  );
+}

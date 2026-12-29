@@ -5,10 +5,21 @@ from contextlib import asynccontextmanager
 import psycopg
 from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from safarnama_api.api.routes import discovery, health
+from safarnama_api.api.routes import (
+    changes,
+    discovery,
+    health,
+    journeys,
+    pictures,
+    places,
+    review,
+    team,
+    trips,
+)
 from safarnama_api.config import Settings, get_settings
 from safarnama_api.db import Database, DatabaseNotConfiguredError
 
@@ -53,11 +64,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             allow_methods=["GET"],
             allow_headers=["*"],
         )
+    # Route lines are long lists of numbers, which shrink a lot.
+    app.add_middleware(GZipMiddleware, minimum_size=10_000)
     app.add_exception_handler(DatabaseNotConfiguredError, _not_configured)
     app.add_exception_handler(OperationalError, _operational_error)
     app.add_exception_handler(ProgrammingError, _programming_error)
     app.include_router(health.router)
     app.include_router(discovery.router)
+    app.include_router(journeys.router)
+    app.include_router(places.router)
+    app.include_router(review.router)
+    app.include_router(team.router)
+    app.include_router(changes.router)
+    app.include_router(pictures.router)
+    app.include_router(trips.router)
     return app
 
 

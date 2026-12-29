@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from safarnama_api.domain.vocabulary import DataType
 
-DEFAULT_PATH = Path(__file__).resolve().parents[4] / "config" / "freshness_policies.yaml"
+DEFAULT_PATH = Path(__file__).parent / "resources" / "freshness_policies.yaml"
 
 Days = Annotated[int, Field(gt=0)]
 

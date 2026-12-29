@@ -7,12 +7,9 @@ import type {
 } from "@/lib/api";
 import { type Filters, hasFilters, pageHref } from "@/lib/filters";
 import { reasonLines } from "@/lib/format";
-import {
-  CoverageBadge,
-  SyntheticBadge,
-  VerificationBadge,
-} from "./data-status";
-import { Notice, ServiceUnavailable } from "./notice";
+import { SyntheticBadge } from "./data-status";
+import { Message, Notice, ServiceUnavailable } from "./notice";
+import { PlacePicture } from "./place-picture";
 
 function DestinationCard({
   destination: d,
@@ -23,39 +20,46 @@ function DestinationCard({
 }) {
   const reasons = reasonLines(d.match_reasons, tags);
   return (
-    <li className="border-line focus-within:border-accent hover:border-accent relative flex flex-col rounded-lg border p-5">
-      <h3 className="text-lg font-semibold">
+    <li className="group relative flex flex-col">
+      <PlacePicture
+        picture={d.pictures[0]}
+        category={d.category}
+        seed={d.slug}
+        className="aspect-[8/5] w-full rounded-2xl"
+      />
+      <h3 className="text-subheading mt-3">
         {/* The link's ::after covers the card, so all of it is clickable. */}
         <Link
           href={`/destinations/${d.slug}`}
-          className="after:absolute after:inset-0"
+          className="underline-offset-4 group-hover:underline after:absolute after:inset-0"
         >
           {d.name}
         </Link>
       </h3>
-      <p className="text-muted mt-1">
-        {[d.region.name, d.category].filter(Boolean).join(" · ")}
+      <p className="text-muted mt-0.5 text-sm">
+        {[d.category, d.region.name].filter(Boolean).map((fact, i) => (
+          <span key={fact} className="inline-block first-letter:uppercase">
+            {i > 0 && "\u00a0· "}
+            {fact}
+          </span>
+        ))}
       </p>
-      <p className="mt-3">
-        {d.attraction_count === 0
-          ? "No attractions listed yet"
-          : `${d.attraction_count} ${d.attraction_count === 1 ? "attraction" : "attractions"}`}
-      </p>
-      {d.season_status === "not_stated" && (
-        <p className="mt-1 text-sm">
-          Season unknown: our sources don&apos;t state one
+      {d.attraction_count > 0 && (
+        <p className="mt-0.5 text-sm">
+          {d.attraction_count}{" "}
+          {d.attraction_count === 1 ? "attraction" : "attractions"}
         </p>
       )}
       {reasons.map((line) => (
-        <p key={line} className="mt-1 text-sm">
+        <p key={line} className="mt-0.5 text-sm">
           {line}
         </p>
       ))}
-      <div className="mt-auto flex flex-wrap gap-2 pt-4">
-        {d.is_synthetic && <SyntheticBadge />}
-        <VerificationBadge provenance={d.provenance} />
-        <CoverageBadge status={d.region.coverage_status} />
-      </div>
+      {d.is_synthetic && (
+        <div className="pt-2">
+          <SyntheticBadge />
+        </div>
+      )}
     </li>
   );
 }
@@ -78,7 +82,7 @@ export function Results({
         <Notice title="One of these filters isn't valid">
           <p>
             The region, month or interest in this link isn&apos;t one we know.{" "}
-            <Link href="/" className="link">
+            <Link href="/explore" className="link">
               Clear filters
             </Link>
           </p>
@@ -95,7 +99,7 @@ export function Results({
           <Notice title="No destinations match">
             <p>
               We only list a small number of places so far. Try fewer filters or{" "}
-              <Link href="/" className="link">
+              <Link href="/explore" className="link">
                 see all destinations
               </Link>
               .
@@ -132,12 +136,14 @@ export function Results({
           `, showing ${offset + 1} to ${offset + items.length}`}
       </p>
       {unknownSeason && (
-        <p className="mt-2">
-          Places without season information are included. Check access locally
-          before you travel.
-        </p>
+        <div className="mt-3">
+          <Message tone="info">
+            We don&apos;t know the season for some of these places, so they may
+            not be open that month.
+          </Message>
+        </div>
       )}
-      <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="mt-5 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((d) => (
           <DestinationCard key={d.slug} destination={d} tags={tags} />
         ))}

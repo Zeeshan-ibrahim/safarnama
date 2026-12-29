@@ -2,7 +2,9 @@ import nextCoreWebVitals from "eslint-config-next/core-web-vitals";
 import nextTypescript from "eslint-config-next/typescript";
 
 const config = [
-  { ignores: [".next/**", "coverage/**", "next-env.d.ts"] },
+  {
+    ignores: [".next/**", "coverage/**", "public/maplibre/**", "next-env.d.ts"],
+  },
   ...nextCoreWebVitals,
   ...nextTypescript,
 ];

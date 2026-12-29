@@ -48,5 +48,30 @@ class VerificationStatus(StrEnum):
     VERIFIED = "verified"
 
 
+class ReviewOutcome(StrEnum):
+    CONFIRMED = "confirmed"
+    PROBLEM = "problem"
+
+
+class ReviewBasis(StrEnum):
+    """How a reviewer knows."""
+
+    VISITED = "visited"
+    LOCAL_CONTACT = "local_contact"
+    ONLINE = "online"
+
+
+class Role(StrEnum):
+    """What someone with an account may do. Each role can do everything the ones above it can.
+
+    Only one account is the superadmin, who alone decides who is an admin.
+    """
+
+    USER = "user"
+    REVIEWER = "reviewer"
+    ADMIN = "admin"
+    SUPERADMIN = "superadmin"
+
+
 def values(enum: type[StrEnum]) -> list[str]:
     return [member.value for member in enum]

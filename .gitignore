@@ -18,11 +18,16 @@ out/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+# Copied from the maplibre-gl package by dev and build
+apps/web/public/maplibre/
 npm-debug.log*
 pnpm-debug.log*
 
 # Local routing engine: map download and generated road network
 .routing/
+
+# Team reviews and accounts: names, emails and password hashes
+.backups/
 
 # Python
 __pycache__/
@@ -36,3 +41,6 @@ htmlcov/
 dist/
 build/
 *.egg-info/
+
+# Design exports: 142 MB, kept on this computer only
+/screens/
