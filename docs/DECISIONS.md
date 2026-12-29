@@ -2,6 +2,19 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Journey map screen: 29 December 2026
+- **Status:** proposed, for owner review.
+- **Decision:**
+  - `/journey` shows a journey on a map beside its itinerary. Stops are in the address, for example `?stop=osm:node/1886594378&stop=place:naran,2`, where the number is nights. Without stops it shows the example, Lahore to Karimabad.
+  - The map and the itinerary share one selected id. Neither keeps its own selection.
+  - What is around a stop appears on the map only while that stop is open. Each break shows one choice until its drive is open.
+  - Orange means "selected" and nothing else.
+  - **No borders are drawn.** The map data marks some borders here as disputed, so we hide them all. Region names still show.
+  - Route lines are simplified by a few metres for drawing. Distances and times always come from the planner.
+  - MapLibre and OpenFreeMap are used in one file, `map-canvas.tsx`, so the map provider can be replaced.
+- **Limits:** needs the routing engine, so it won't show routes on Vercel yet. The map needs WebGL 2; without it, the itinerary still works.
+- **Before launch:** decide how to show borders and region names, taking local legal advice.
+
 ## Journey planner rules: 29 December 2026
 - **Status:** proposed, for owner review. The numbers are our own starting points, not travel facts. They are in `journey/rules.py`.
 - **Decision:**

@@ -34,7 +34,7 @@ export function formatDate(iso: string): string {
   });
 }
 
-function minutes(total: number): string {
+export function minutes(total: number): string {
   if (total < 60) return `${total} min`;
   const rest = total % 60;
   return rest ? `${Math.floor(total / 60)} h ${rest} min` : `${total / 60} h`;

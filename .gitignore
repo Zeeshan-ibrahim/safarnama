@@ -18,6 +18,8 @@ out/
 coverage/
 *.tsbuildinfo
 next-env.d.ts
+# Copied from the maplibre-gl package by dev and build
+apps/web/public/maplibre/
 npm-debug.log*
 pnpm-debug.log*
 

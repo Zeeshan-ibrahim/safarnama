@@ -2,7 +2,7 @@
 
 A trip planner for domestic travel in Pakistan, built planning-first. Product and architecture documents are in [`docs/`](docs/). Project rules are in [`CLAUDE.md`](CLAUDE.md).
 
-**Status:** Milestone 4 (discovery screens). You can browse and filter a small set of places. Routes and stops along them work behind the scenes; the journey planner has an API but no screen yet.
+**Status:** Milestone 4 (discovery screens). You can browse and filter a small set of places. `/journey` shows an example journey on a map with its itinerary; it needs `make routing-up`. Entering your own journey comes next.
 
 ## Layout
 

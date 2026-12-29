@@ -6,7 +6,7 @@
 
 ## Where we are
 
-**We have finished the groundwork and started on the journey planner.** People can browse places today. They can't plan a trip yet.
+**We have finished the groundwork and started on the journey planner.** People can browse places today. They can also see an example trip on a map, but can't enter their own yet.
 
 | Milestone | What it gives people | Status |
 |---|---|---|
@@ -14,7 +14,7 @@
 | 2. Place data | 39 real places in the north | Done |
 | 3. Place search | Search behind the scenes | Done |
 | 4. Browse places | Screens to search and view places | Done |
-| **5. See your journey** | **Your road trip on a map** | **In progress: 3 of 8 tasks done** |
+| **5. See your journey** | **Your road trip on a map** | **In progress: 4 of 8 tasks done** |
 | 6. Days and budget | A day-by-day plan with costs | Not started |
 | 7. Stay and save | Hotels, accounts and saved trips | Not started |
 | Later | Photos, sharing and public journeys | Not started |
@@ -23,9 +23,10 @@
 
 - **Browse places.** Search destinations by name, region or month, and open a page for each one.
 - **Real places.** 10 destinations and 29 attractions around Hunza, Skardu and Naran.
-- **Road routes.** The app can work out the real road, distance and time between places. This works behind the scenes and has no screen yet.
-- **Stops along the way.** The app can list fuel, food, rest areas, viewpoints, attractions, towns and places to stay near a route, in travel order. This has no screen yet either.
-- **A journey planner.** Give it a start, a destination and any stops, and it returns the route, breaks, fuel, sights, places to stay and warnings. It has no screen until task 4.
+- **Road routes.** The app can work out the real road, distance and time between places. The journey map uses this.
+- **Stops along the way.** The app can list fuel, food, rest areas, viewpoints, attractions, towns and places to stay near a route, in travel order.
+- **A journey planner.** Give it a start, a destination and any stops, and it returns the route, breaks, fuel, sights, places to stay and warnings.
+- **The journey map.** Your route on a map beside an itinerary. Clicking a stop in either one opens it in both. It shows an example trip, Lahore to Karimabad in Hunza.
 - **A review page for our team.** Someone can confirm or correct places, drive times and stops, and the app uses their answers. They join by invite and sign in. The code is ready to go online: see the [hosting plan](plans/hosting.md).
 
 ## What we are doing now: Milestone 5
@@ -35,13 +36,13 @@
 | 1. Work out road routes | Done |
 | 2. Find fuel, food, viewpoints and stays along a route | Done |
 | 3. Combine the route and stops into one journey | Done |
-| 4. Show the journey on a map, linked to an itinerary panel | Next |
-| 5. Ask simple questions to start a trip | To do |
+| 4. Show the journey on a map, linked to an itinerary panel | Done, ready for owner review |
+| 5. Ask simple questions to start a trip | Next |
 | 6. Add, remove and reorder stops, and choose nights | To do |
 | 7. Add places to a journey while browsing | To do |
 | 8. Final testing and polish | To do |
 
-**The first big visual moment is task 4.** Clicking a stop on the map shows its details in the itinerary, and the other way round.
+**Next is task 5:** a few simple questions, so people can plan their own trip.
 
 The first route we are perfecting is Lahore, Islamabad, Naran, Hunza.
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { FilterForm } from "@/components/filter-form";
 import { ServiceUnavailable } from "@/components/notice";
@@ -53,7 +54,11 @@ export default async function HomePage({
     <>
       <h1 className="text-3xl font-semibold">Find a place to go in Pakistan</h1>
       <p className="text-muted mt-2 mb-6 max-w-2xl">
-        Browse destinations and the attractions around them.
+        Browse destinations and the attractions around them, or{" "}
+        <Link href="/journey" className="link">
+          see an example journey from Lahore to Hunza
+        </Link>
+        .
       </p>
       <Suspense fallback={<p role="status">Loading destinations…</p>}>
         <Discovery filters={filters} />
