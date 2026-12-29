@@ -76,9 +76,9 @@ reviewer-invite: ## Invite someone or reset their password: make reviewer-invite
 reviewer-disable: ## Block an account: make reviewer-disable EMAIL=...
 	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers disable --email "$(EMAIL)"
 
-review-backup: ## Save the team's reviews and accounts to .backups/ (they exist only in your local database)
+review-backup: ## Save the team's reviews, added places and accounts to .backups/ (they exist only in your local database)
 	mkdir -p .backups
-	docker compose exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --data-only -t reviewers -t reviews' > .backups/reviews-$$(date +%Y%m%d-%H%M%S).sql
+	docker compose exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --data-only -t reviewers -t reviews -t data_changes' > .backups/reviews-$$(date +%Y%m%d-%H%M%S).sql
 	@ls -t .backups | head -1
 
 dev-api: ## Run the API with reload on http://127.0.0.1:8000

@@ -109,6 +109,10 @@ class Region(Base):
     slug: Mapped[str] = mapped_column(String(100), nullable=False, unique=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     coverage_status: Mapped[str] = mapped_column(String(20), nullable=False)
+    # The engine's times are far too short here, so travellers are warned.
+    mountainous: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False)
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _updated_at()
@@ -217,6 +221,10 @@ class Place(Base):
     verification_status: Mapped[str] = mapped_column(String(20), nullable=False)
     is_synthetic: Mapped[bool] = mapped_column(Boolean, nullable=False)
     import_batch_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("import_batches.id"))
+    # Our team took it out of the app. Kept, so that it can be brought back.
+    hidden: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _updated_at()
 
@@ -301,8 +309,9 @@ class Drive(Base):
 
     __tablename__ = "drives"
     __table_args__ = (
-        # An engine that isn't running is never stored as an answer.
-        CheckConstraint("reason IN ('no_road_nearby', 'no_route')", name="reason"),
+        CheckConstraint(
+            "reason IN ('no_road_nearby', 'no_route', 'routing_unavailable')", name="reason"
+        ),
         CheckConstraint(
             "num_nulls(line, distance_meters, duration_seconds)"
             " = CASE WHEN reason IS NULL THEN 0 ELSE 3 END",
@@ -398,4 +407,28 @@ class Review(Base):
     source_url: Mapped[str | None] = mapped_column(Text)
     note: Mapped[str | None] = mapped_column(Text)
     facts: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class DataChange(Base):
+    """A place or drive that our team added or edited. Rows are only ever added.
+
+    Import files know nothing about these, so they are applied again after every load, in
+    order. `ref` is `place:<slug>` or `drive:<start>:<end>`. See review/changes.py.
+    """
+
+    __tablename__ = "data_changes"
+    __table_args__ = (
+        CheckConstraint(_in("basis", values(ReviewBasis)), name="basis"),
+        Index("ix_data_changes_ref", "ref", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    ref: Mapped[str] = mapped_column(String(320), nullable=False)
+    values: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    basis: Mapped[str | None] = mapped_column(String(20))
+    source_url: Mapped[str | None] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+    editor: Mapped[str] = mapped_column(String(80), nullable=False)  # name at the time
+    editor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("reviewers.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

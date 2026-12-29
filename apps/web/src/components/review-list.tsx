@@ -57,6 +57,7 @@ export function ReviewList({
                 <p className="text-muted text-sm">
                   {[
                     item.subtitle,
+                    item.hidden && "Hidden from travellers",
                     item.reviewed_at &&
                       `${item.reviewer}, ${formatDate(item.reviewed_at)}`,
                   ]

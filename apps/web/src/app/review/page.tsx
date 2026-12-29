@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Plus } from "lucide-react";
 import Form from "next/form";
 import Link from "next/link";
 import { Notice, ServiceUnavailable } from "@/components/notice";
@@ -19,6 +20,11 @@ export const metadata: Metadata = {
 };
 
 const FIELD = "field mt-1.5";
+const ADD = {
+  destination: "Add a destination",
+  attraction: "Add an attraction",
+  drive: "Add a drive",
+};
 
 async function Stops({
   drives,
@@ -142,6 +148,15 @@ export default async function ReviewPage({
         <p role="status" className="mb-4 font-medium">
           Saved. Thank you.
         </p>
+      )}
+      {tab.type !== "stop" && (
+        <Link
+          href={`/review/add?type=${tab.type}`}
+          className="btn btn-second mb-5"
+        >
+          <Plus aria-hidden="true" className="size-5" />
+          {ADD[tab.type]}
+        </Link>
       )}
       {tab.type === "stop" ? (
         <Stops drives={drives} drive={drive} kind={kind} />

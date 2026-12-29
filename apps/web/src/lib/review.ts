@@ -11,6 +11,7 @@ export interface ReviewItem {
   title: string;
   subtitle: string | null;
   status: ItemStatus;
+  hidden: boolean;
   reviewer: string | null;
   reviewed_at: string | null;
 }
@@ -141,6 +142,9 @@ export function reviewBody(ref: string, form: FormValues) {
 
 const FIELD_LABELS: Record<string, string> = {
   basis: "How do you know?",
+  name: "Name",
+  category: "Type",
+  aliases: "Other names",
   source_url: "Link",
   note: "Note",
   lat: "Latitude",

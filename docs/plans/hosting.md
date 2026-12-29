@@ -46,10 +46,10 @@ This was rehearsed on 29 December 2026 against a separate throwaway database. It
    | Web | `apps/web` | `API_BASE_URL` | Address of the live API project |
 
 5. **Check the API:** `/health/ready` on its address should say `"status":"ready"`.
-6. **Invite the reviewer,** in the same terminal as step 3:
+6. **Make yourself the first admin,** in the same terminal as step 3. After that, approve or invite everyone else at `/review/team`:
 
    ```bash
-   make reviewer-invite LOCAL_DATABASE_URL="$HOSTED_DATABASE_URL" WEB_URL=https://your-web-address EMAIL=... NAME="..."
+   make reviewer-invite LOCAL_DATABASE_URL="$HOSTED_DATABASE_URL" WEB_URL=https://your-web-address EMAIL=... NAME="..." ROLE=admin
    ```
 
 ## Before inviting anyone
@@ -60,7 +60,12 @@ This was rehearsed on 29 December 2026 against a separate throwaway database. It
 
 ## Later updates
 
-- **New code with database changes:** before deploying, run `cd apps/api && SAFARNAMA_DATABASE_URL="$HOSTED_DATABASE_URL" uv run alembic upgrade head`.
+When new code changes the database, update the hosted one before the new code goes live:
+
+```bash
+cd apps/api && SAFARNAMA_DATABASE_URL="$HOSTED_DATABASE_URL" uv run alembic upgrade head
+```
+
 - **New places or map data:** `make data-load` and `make stops-load` still refuse a hosted database. We need a safe way to update it once reviewers are working there.
 
 ## Moving to AWS later

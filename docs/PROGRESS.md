@@ -16,7 +16,7 @@
 | 4. Browse places | Screens to search and view places | Done |
 | **5. See your journey** | **Your road trip on a map** | **In progress: 6 of 8 tasks done** |
 | 6. Days and budget | A day-by-day plan with costs | Not started |
-| 7. Stay and save | Hotels, accounts and saved trips | Not started |
+| 7. Stay and save | Hotels, accounts and saved trips | Accounts done early. The rest is not started |
 | Later | Photos, sharing and public journeys | Not started |
 
 ## What we have done
@@ -29,7 +29,9 @@
 - **The journey map.** Your route on a map beside an itinerary. Clicking a stop in either one opens it in both.
 - **Plan your own trip.** The landing page and four short questions lead to a journey, with overnight stops chosen for you.
 - **Shape and share it.** Add a stop and see what it does to the drive first. Move stops, choose nights, undo a change, and send the trip by link or WhatsApp.
-- **A review page for our team.** Someone can confirm or correct places, drive times and stops, and the app uses their answers. They join by invite and sign in. The code is ready to go online: see the [hosting plan](plans/hosting.md).
+- **A review page for our team.** Someone can confirm or correct places, drive times and stops, and the app uses their answers. They can also add new places and drives, edit names and types, and hide places. The code is ready to go online: see the [hosting plan](plans/hosting.md).
+
+- **Accounts.** People can ask for an account and an admin approves them. Admins also change roles and block people on the Team page. Saving journeys to an account comes later.
 
 ## What we are doing now: Milestone 5
 
@@ -54,7 +56,7 @@ The first route we are perfecting is Lahore, Islamabad, Naran, Hunza.
 
 - **Before real users:** live travel times that reflect current conditions. We use fixed times while building.
 - **Milestone 6:** number of travellers, budget and a day-by-day plan.
-- **Milestone 7:** hotel details, accounts and saved trips.
+- **Milestone 7:** hotel details and saved trips.
 - **Under consideration:** a mobile app. It is not part of the first version yet.
 - **After that:** trip photos, timelines and journeys shared with others.
 

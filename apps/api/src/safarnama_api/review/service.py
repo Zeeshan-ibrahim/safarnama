@@ -281,6 +281,7 @@ class ReviewService:
             else place.region.name,
             last,
         )
+        item.hidden = place.hidden
         if last is None and place.verification_status == VerificationStatus.VERIFIED:
             item.status = ItemStatus.CONFIRMED
         return item

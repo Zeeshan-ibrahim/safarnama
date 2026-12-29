@@ -82,6 +82,24 @@ Add newest accepted decisions at the top with date, status, context, decision, c
   - The API never calls the routing engine. The drives to review are calculated on our computer and stored in `drives`.
 - **Next:** [plans/hosting.md](plans/hosting.md).
 
+## Accounts, roles, and adding places: 29 December 2026
+- **Status:** the owner asked for sign-up with admin approval, changeable roles, and adding and editing places and routes. The details below are proposed. **Owner:** product owner.
+- **Accounts:**
+  - Anyone can ask for an account at `/create-account`. They can't sign in until an admin approves them. Planning still needs no account.
+  - Three roles: user (no access to data), reviewer (checks, adds and edits data) and admin (also approves people and changes roles).
+  - Admins can't change their own account, so there is always one left. The first admin is made with `make reviewer-invite ... ROLE=admin`.
+  - Declining a request deletes it. Blocking keeps the account and its answers.
+  - No emails are sent. An admin tells people they are approved, and makes a link for a forgotten password.
+  - Sign-up says when an email already has an account, as in the T14 design. At most 30 requests an hour are accepted.
+  - Passwords need 12 characters, not the 8 in the design, because some accounts can change live data.
+- **Places and drives:**
+  - A reviewer can add a destination, attraction, region or drive, and edit a name, type or region. It goes live without a second approval, like reviews.
+  - Each change is a new row in `data_changes` with who, how they know and when. Changes are applied again after `make data-load`.
+  - Places are hidden, never deleted. A hidden mountain pass still gives its warning.
+  - New regions always start as `unsupported`. Only the owner changes that.
+  - Editing a name doesn't mark a place as checked. Adding one does, because the person states how they know.
+- **Pictures:** not decided. See `OPEN_QUESTIONS.md`.
+
 ## Team review of travel data: 29 December 2026
 - **Status:** accepted: the review page and one approval being enough. The other details are proposed. **Owner:** product owner.
 - **Decision:**

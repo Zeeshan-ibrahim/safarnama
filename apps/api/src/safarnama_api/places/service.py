@@ -67,6 +67,7 @@ class PlaceService:
             .join(Region, Place.region_id == Region.id)
             .where(
                 Place.location.is_not(None),
+                Place.hidden.is_(False),
                 Place.is_synthetic.in_([False, self.include_synthetic]),
             )
         )

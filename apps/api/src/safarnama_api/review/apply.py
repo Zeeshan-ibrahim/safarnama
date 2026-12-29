@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from geoalchemy2 import Geometry
-from sqlalchemy import cast, delete, func, select
+from sqlalchemy import cast, delete, func, select, text
 from sqlalchemy.orm import Session
 
 from safarnama_api.domain.vocabulary import (
@@ -25,6 +25,8 @@ from safarnama_api.review.schemas import Access, Facts
 from safarnama_api.routing.types import Point, straight_line_meters
 
 SOURCE_KEY = "safarnama-team"
+# A town from the map counts as one of our checked drive ends within this distance.
+SAME_TOWN_METERS = 5000
 
 
 def place_ref(slug: str) -> str:
@@ -49,6 +51,23 @@ def combined_facts(reviews: Sequence[Review]) -> Facts:
     return Facts.model_validate(merged)
 
 
+def town_slug(session: Session, point: Point) -> str | None:
+    """Our name for this town, if it is an end of a drive that our team checks."""
+    slug: str | None = session.scalar(
+        text("""
+            SELECT slug FROM (
+                SELECT split_part(ref, ':', 2) AS slug, start_location AS location FROM drives
+                UNION SELECT split_part(ref, ':', 3), end_location FROM drives
+            ) ends
+            WHERE ST_DWithin(location, CAST(:point AS geography), :meters)
+                AND slug NOT IN (SELECT slug FROM places WHERE kind = 'attraction')
+            ORDER BY ST_Distance(location, CAST(:point AS geography)), slug LIMIT 1
+        """),
+        {"point": f"SRID=4326;POINT({point.lon} {point.lat})", "meters": SAME_TOWN_METERS},
+    )
+    return slug
+
+
 def coordinates(session: Session, place: Place) -> Point | None:
     point = cast(Place.location, Geometry)
     row = session.execute(
@@ -59,7 +78,7 @@ def coordinates(session: Session, place: Place) -> Point | None:
     return None if row is None else Point(row[0], row[1])
 
 
-def _team_source(session: Session) -> DataSource:
+def team_source(session: Session) -> DataSource:
     source = session.scalar(select(DataSource).where(DataSource.key == SOURCE_KEY))
     if source is None:
         source = DataSource(
@@ -86,15 +105,18 @@ def apply_to_place(session: Session, place: Place, reviews: Sequence[Review]) ->
     if facts.lat is not None and facts.lon is not None:
         new, old = Point(facts.lat, facts.lon), coordinates(session, place)
         if old is None or straight_line_meters(old, new) > 1:
+            # Found first: looking it up saves the place, which must be complete by then.
+            source = team_source(session)
             place.location = f"SRID=4326;POINT({new.lon} {new.lat})"
-            place.location_source_id = _team_source(session).id
+            place.location_source_id = source.id
     visit = (facts.visit_min_minutes, facts.visit_max_minutes)
     if visit[0] is not None and visit != (
         place.visit_duration_min_minutes,
         place.visit_duration_max_minutes,
     ):
+        source = team_source(session)
         place.visit_duration_min_minutes, place.visit_duration_max_minutes = visit
-        place.visit_duration_source_id = _team_source(session).id
+        place.visit_duration_source_id = source.id
     if facts.season_start is not None and facts.season_end is not None:
         _apply_season(session, place, facts, reviews)
     session.flush()
@@ -116,7 +138,7 @@ def _apply_season(session: Session, place: Place, facts: Facts, reviews: Sequenc
             start_month=facts.season_start,
             end_month=facts.season_end,
             access_note=facts.season_note,
-            source_id=_team_source(session).id,
+            source_id=team_source(session).id,
             data_type=DataType.SEASONAL_ACCESS,
             verified_at=checked.created_at,
             confidence=Confidence.UNKNOWN,

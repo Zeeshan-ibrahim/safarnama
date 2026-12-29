@@ -8,7 +8,7 @@ from itertools import pairwise
 from typing import Protocol
 
 from geoalchemy2 import Geometry
-from sqlalchemy import cast, func, select, text
+from sqlalchemy import cast, func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from safarnama_api.domain.seasons import SeasonStatus, place_season
@@ -16,7 +16,7 @@ from safarnama_api.domain.vocabulary import PlaceKind, VerificationStatus
 from safarnama_api.journey import overnight, rules
 from safarnama_api.journey import schemas as out
 from safarnama_api.persistence.models import Place, Region, RouteStop
-from safarnama_api.review.apply import DriveCheck, drive_checks
+from safarnama_api.review.apply import DriveCheck, drive_checks, town_slug
 from safarnama_api.review.schemas import Access
 from safarnama_api.routing.service import plan_route
 from safarnama_api.routing.types import (
@@ -36,8 +36,6 @@ NEAR_ATTRACTION_METERS = 20_000
 MAX_NEARBY = 10
 PASS_CATEGORY = "mountain pass"  # noqa: S105
 PASS_METERS = 500
-# A town from the map counts as one of our checked drive ends within this distance.
-SAME_TOWN_METERS = 5000
 # The engine's times are far too short on these roads until our team has checked them.
 MOUNTAIN_REGIONS = frozenset({"hunza-gilgit", "naran-kaghan", "skardu-shigar-khaplu"})
 NEAR_MOUNTAIN_PLACE_METERS = 5000
@@ -198,6 +196,7 @@ class JourneyService:
             query = select(Place, func.ST_Y(point), func.ST_X(point)).where(
                 Place.slug == key,
                 Place.location.is_not(None),
+                Place.hidden.is_(False),
                 Place.is_synthetic.in_([False, self.include_synthetic]),
             )
             row = self.session.execute(query).one_or_none()
@@ -220,23 +219,8 @@ class JourneyService:
             local_name=osm.local_name,
             location=out.LatLon(lat=lat, lon=lon),
         )
-        slug = self._checked_slug(Point(lat, lon)) if osm.kind == StopKind.TOWN else None
+        slug = town_slug(self.session, Point(lat, lon)) if osm.kind == StopKind.TOWN else None
         return _Waypoint(info, Point(lat, lon), stop.nights, slug)
-
-    def _checked_slug(self, point: Point) -> str | None:
-        """Our name for this town, if it is an end of a drive that our team checks."""
-        slug: str | None = self.session.scalar(
-            text("""
-                SELECT slug FROM (
-                    SELECT split_part(ref, ':', 2) AS slug, start_location AS location FROM drives
-                    UNION SELECT split_part(ref, ':', 3), end_location FROM drives
-                ) ends
-                WHERE ST_DWithin(location, CAST(:point AS geography), :meters)
-                ORDER BY ST_Distance(location, CAST(:point AS geography)), slug LIMIT 1
-            """),
-            {"point": _wkt(point), "meters": SAME_TOWN_METERS},
-        )
-        return slug
 
     def _stop(self, waypoint: _Waypoint, last: bool) -> out.JourneyStop:
         stays: list[out.StopInfo] = []
@@ -301,6 +285,7 @@ class JourneyService:
             select(Place, func.ST_Y(point), func.ST_X(point))
             .where(
                 Place.kind == PlaceKind.DESTINATION,
+                Place.hidden.is_(False),
                 Place.is_synthetic.in_([False, self.include_synthetic]),
                 func.ST_DWithin(Place.location, line, NEAR_DESTINATION_METERS),
             )
@@ -412,7 +397,10 @@ class JourneyService:
         return found
 
     def _passes(self, index: int, leg: ResolvedLeg, month: int | None) -> list[out.WarningOut]:
-        """Passes on the road, unless our team confirmed they are open in that month."""
+        """Passes on the road, unless our team confirmed they are open in that month.
+
+        Hidden ones too: taking a pass out of the app doesn't make the road safe.
+        """
         point = cast(Place.location, Geometry)
         rows = self.session.execute(
             select(Place, func.ST_Y(point), func.ST_X(point))
@@ -459,7 +447,7 @@ class JourneyService:
                     select(Place.id)
                     .join(Region)
                     .where(
-                        Region.slug.in_(self.mountain_regions),
+                        or_(Region.slug.in_(self.mountain_regions), Region.mountainous),
                         func.ST_DWithin(
                             Place.location,
                             func.ST_GeogFromText(_line(leg)),
@@ -470,10 +458,6 @@ class JourneyService:
                 )
             )
         )
-
-
-def _wkt(point: Point) -> str:
-    return f"SRID=4326;POINT({point.lon} {point.lat})"
 
 
 def _line(leg: ResolvedLeg) -> str:

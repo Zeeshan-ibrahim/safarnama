@@ -111,11 +111,12 @@ class DiscoveryService:
         )
 
     def _visible(self, model: type[Place] | type[Region]) -> list[Any]:
-        return [] if self.include_synthetic else [model.is_synthetic.is_(False)]
+        shown = [Place.hidden.is_(False)] if model is Place else []
+        return shown if self.include_synthetic else [*shown, model.is_synthetic.is_(False)]
 
     def _destinations(self) -> Any:
         # An attraction always shares its destination's synthetic flag (import validation).
-        attractions = selectinload(Place.attractions)
+        attractions = selectinload(Place.attractions.and_(Place.hidden.is_(False)))
         return (
             select(Place)
             .where(Place.kind == PlaceKind.DESTINATION, *self._visible(Place))

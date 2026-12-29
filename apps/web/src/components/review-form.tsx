@@ -1,57 +1,12 @@
 "use client";
 
-import { type ReactNode, useActionState, useState } from "react";
+import { useActionState, useState } from "react";
 import { Message } from "./notice";
 import type { SaveState } from "@/app/review/actions";
 import { MONTHS } from "@/lib/format";
-import { BASIS_LABEL, type FormValues, type ItemType } from "@/lib/review";
-
-const FIELD = "field mt-1.5";
-const LABEL = "label";
-
-function Group({ title, hint, children }: GroupProps) {
-  return (
-    <fieldset className="mt-6">
-      <legend className="font-semibold">{title}</legend>
-      {hint && <p className="text-muted text-sm">{hint}</p>}
-      <div className="mt-2 grid gap-4 sm:grid-cols-2">{children}</div>
-    </fieldset>
-  );
-}
-interface GroupProps {
-  title: string;
-  hint?: string;
-  children: ReactNode;
-}
-
-function Radio({
-  name,
-  value,
-  label,
-  checked,
-  onChange,
-}: {
-  name: string;
-  value: string;
-  label: string;
-  checked: boolean;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <label className="flex min-h-11 items-center gap-3">
-      <input
-        type="radio"
-        name={name}
-        value={value}
-        required
-        checked={checked}
-        onChange={() => onChange(value)}
-        className="accent-pine size-5 shrink-0"
-      />
-      {label}
-    </label>
-  );
-}
+import type { FormValues, ItemType } from "@/lib/review";
+import { Evidence, FIELD, Group, LABEL, Radio } from "./review/form-parts";
+import { PointFields } from "./review/point-fields";
 
 function Fields({ type, initial }: { type: ItemType; initial: FormValues }) {
   const [outcome, setOutcome] = useState(initial.outcome ?? "confirmed");
@@ -123,8 +78,7 @@ function Fields({ type, initial }: { type: ItemType; initial: FormValues }) {
             title="Map point"
             hint="Correct it if the pin is in the wrong place."
           >
-            {number("lat", "Latitude", { step: "any", min: -90, max: 90 })}
-            {number("lon", "Longitude", { step: "any", min: -180, max: 180 })}
+            <PointFields lat={initial.lat} lon={initial.lon} />
           </Group>
           <Group
             title="Open months"
@@ -188,52 +142,17 @@ function Fields({ type, initial }: { type: ItemType; initial: FormValues }) {
         </>
       )}
 
-      <fieldset className="mt-6">
-        <legend className="font-semibold">How do you know?</legend>
-        <div className="mt-1">
-          {Object.entries(BASIS_LABEL).map(([value, label]) => (
-            <Radio
-              key={value}
-              name="basis"
-              value={value}
-              label={label}
-              checked={basis === value}
-              onChange={setBasis}
-            />
-          ))}
-        </div>
-      </fieldset>
-      <div className="mt-6 grid gap-4">
-        <label className={LABEL}>
-          Link you checked{basis === "online" ? "" : " (optional)"}
-          <input
-            type="url"
-            name="source_url"
-            required={basis === "online"}
-            maxLength={2000}
-            defaultValue={initial.source_url}
-            aria-describedby="link-hint"
-            className={FIELD}
-          />
-        </label>
-        <p id="link-hint" className="text-muted -mt-3 text-sm">
-          Please don&apos;t copy times or map points from Google Maps. Its terms
-          don&apos;t allow it.
-        </p>
-        <label className={LABEL}>
-          {confirming
+      <Evidence
+        initial={initial}
+        basis={basis}
+        onBasis={setBasis}
+        noteLabel={
+          confirming
             ? "Note for the team (optional)"
-            : "What is wrong? (for the team)"}
-          <textarea
-            name="note"
-            rows={3}
-            required={!confirming}
-            maxLength={1000}
-            defaultValue={initial.note}
-            className={FIELD}
-          />
-        </label>
-      </div>
+            : "What is wrong? (for the team)"
+        }
+        noteRequired={!confirming}
+      />
     </>
   );
 }

@@ -10,6 +10,7 @@ const item: ReviewItem = {
   title: "Done Lake",
   subtitle: "Fictional Town",
   status: "confirmed",
+  hidden: false,
   reviewer: "Tester",
   reviewed_at: "2026-12-01T00:00:00Z",
 };

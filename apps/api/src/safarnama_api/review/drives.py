@@ -18,12 +18,14 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, joinedload
 
 from safarnama_api.config import get_settings
-from safarnama_api.persistence.models import Drive, Place
+from safarnama_api.persistence.models import DataChange, Drive, Place
 from safarnama_api.review.apply import drive_ref
 from safarnama_api.routing.report import ReportConfig
 from safarnama_api.routing.service import plan_route
 from safarnama_api.routing.types import Point, ResolvedLeg, RouteProvider, UnresolvedReason
 from safarnama_api.routing.valhalla import ValhallaProvider
+
+MAIN, TO_ATTRACTION, ADDED = "Main route", "To an attraction", "Added by our team"
 
 
 class DrivesNotReadyError(Exception):
@@ -31,14 +33,14 @@ class DrivesNotReadyError(Exception):
 
 
 @dataclass(frozen=True)
-class _End:
+class End:
     name: str
     point: Point
 
 
 def _wanted(
     session: Session, config: ReportConfig, include_synthetic: bool
-) -> dict[str, tuple[_End, _End, str]]:
+) -> dict[str, tuple[End, End, str]]:
     """Our sample journeys leg by leg, then each destination to its attractions."""
     location = cast(Place.location, Geometry)
     rows = session.execute(
@@ -49,14 +51,14 @@ def _wanted(
     ).all()
     # Points without a source only exist to test drives that must fail.
     ends = {
-        slug: _End(p.name, Point(p.lat, p.lon))
+        slug: End(p.name, Point(p.lat, p.lon))
         for slug, p in config.points.items()
         if p.source is not None
     }
-    ends |= {place.slug: _End(place.canonical_name, Point(lat, lon)) for place, lat, lon in rows}
-    pairs = [(a, b, "Main route") for j in config.journeys for a, b in pairwise(j)]
+    ends |= {place.slug: End(place.canonical_name, Point(lat, lon)) for place, lat, lon in rows}
+    pairs = [(a, b, MAIN) for j in config.journeys for a, b in pairwise(j)]
     pairs += [
-        (place.parent.slug, place.slug, "To an attraction")
+        (place.parent.slug, place.slug, TO_ATTRACTION)
         for place, _, _ in rows
         if place.parent is not None
     ]
@@ -64,11 +66,61 @@ def _wanted(
         drive_ref(a, b): (ends[a], ends[b], category)
         for a, b, category in pairs
         if a in ends and b in ends and ends[a].point != ends[b].point
-    }
+    } | _added(session, ends)
+
+
+def _added(session: Session, ends: dict[str, End]) -> dict[str, tuple[End, End, str]]:
+    """Drives that our team added. An end that is one of our places uses its newest point."""
+    rows = session.scalars(select(DataChange).where(DataChange.ref.startswith("drive:")))
+    found = {}
+    for change in rows:
+        start, end = (
+            ends.get(e["slug"]) or End(e["name"], Point(e["lat"], e["lon"]))
+            for e in (change.values["start"], change.values["end"])
+        )
+        found[change.ref] = (start, end, ADDED)
+    return found
 
 
 def _wkt(point: Point) -> str:
     return f"SRID=4326;POINT({point.lon} {point.lat})"
+
+
+def calculate_drive(
+    provider: RouteProvider,
+    ref: str,
+    start: End,
+    end: End,
+    category: str,
+    position: int,
+    *,
+    max_road_gap_meters: int,
+    now: datetime,
+) -> Drive:
+    """The engine's answer, or the reason why it has none. The caller stores it."""
+    route = plan_route(
+        provider, [start.point, end.point], max_road_gap_meters=max_road_gap_meters, now=now
+    )
+    leg = route.legs[0]
+    drive = Drive(
+        ref=ref,
+        position=position,
+        category=category,
+        start_name=start.name,
+        end_name=end.name,
+        start_location=_wkt(start.point),
+        end_location=_wkt(end.point),
+        map_date=route.provenance.engine.map_data_date,
+        calculated_at=now,
+    )
+    if isinstance(leg, ResolvedLeg):
+        drive.distance_meters = leg.path.distance_meters
+        drive.duration_seconds = leg.path.duration_seconds
+        points = ",".join(f"{p.lon} {p.lat}" for p in leg.path.line)
+        drive.line = f"SRID=4326;LINESTRING({points})"
+    else:
+        drive.reason = leg.reason
+    return drive
 
 
 def replace_drives(
@@ -81,33 +133,23 @@ def replace_drives(
     include_synthetic: bool = False,
 ) -> list[Drive]:
     """Replaces all stored drives. Reviews are kept: they refer to a drive by its ends."""
-    drives: list[Drive] = []
-    for ref, (start, end, category) in _wanted(session, config, include_synthetic).items():
-        route = plan_route(
-            provider, [start.point, end.point], max_road_gap_meters=max_road_gap_meters, now=now
+    drives = [
+        calculate_drive(
+            provider,
+            ref,
+            start,
+            end,
+            category,
+            position,
+            max_road_gap_meters=max_road_gap_meters,
+            now=now,
         )
-        leg = route.legs[0]
-        drive = Drive(
-            ref=ref,
-            position=len(drives),
-            category=category,
-            start_name=start.name,
-            end_name=end.name,
-            start_location=_wkt(start.point),
-            end_location=_wkt(end.point),
-            map_date=route.provenance.engine.map_data_date,
-            calculated_at=now,
+        for position, (ref, (start, end, category)) in enumerate(
+            _wanted(session, config, include_synthetic).items()
         )
-        if isinstance(leg, ResolvedLeg):
-            drive.distance_meters = leg.path.distance_meters
-            drive.duration_seconds = leg.path.duration_seconds
-            points = ",".join(f"{p.lon} {p.lat}" for p in leg.path.line)
-            drive.line = f"SRID=4326;LINESTRING({points})"
-        elif leg.reason is UnresolvedReason.ROUTING_UNAVAILABLE:
-            raise DrivesNotReadyError("the routing engine isn't running: try `make routing-up`")
-        else:
-            drive.reason = leg.reason
-        drives.append(drive)
+    ]
+    if any(d.reason == UnresolvedReason.ROUTING_UNAVAILABLE for d in drives):
+        raise DrivesNotReadyError("the routing engine isn't running: try `make routing-up`")
     if not drives:
         raise DrivesNotReadyError("there are no places yet: run `make data-load` first")
     session.execute(delete(Drive))

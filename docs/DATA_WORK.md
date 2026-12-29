@@ -39,8 +39,9 @@ None of our 39 places has these yet.
 
 ## How to record an answer
 
-Run `make dev-api` and `make dev-web`. Create an account with `make reviewer-invite`, open the link it prints, then use `/review` in the web app. It covers map points, open months, visit times, drive times, jeep roads and closed stops.
+Run `make dev-api` and `make dev-web`. Make yourself an admin with `make reviewer-invite EMAIL=... NAME="..." ROLE=admin`, open the link it prints, then use `/review` in the web app. Approve other people at `/review/team`. It covers map points, open months, visit times, drive times, jeep roads and closed stops.
 
 - **Reviewers can use** what they have seen, what local people tell them, and websites. They must not copy from Google Maps.
 - **Back up often** with `make review-backup`. The answers exist only in your local database.
-- **Prices, photos, interests and new places** can't be entered there yet. Note the answer, its source and the date. The import rules are in [data/README.md](../data/README.md).
+- **New places and drives** can be added there too, and names, types and regions edited. A place that is wrong can be hidden.
+- **Prices, photos and interests** can't be entered there yet. Note the answer, its source and the date. The import rules are in [data/README.md](../data/README.md).

@@ -1,7 +1,7 @@
 "use client";
 
-// The only file that knows about MapLibre and OpenFreeMap. To change the map provider,
-// write another component with the same props.
+// Only this file and review/point-map.tsx know about MapLibre and OpenFreeMap. To change the
+// map provider, write other components with the same props.
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import {
@@ -54,11 +54,11 @@ const ROUTE = "journey-route";
 const PADDING = { top: 70, right: 110, bottom: 40, left: 100 };
 const STILL_PADDING = { top: 70, right: 70, bottom: 60, left: 70 };
 const DRAW_MS = 1400;
-const DARK = "(prefers-color-scheme: dark)";
+export const DARK = "(prefers-color-scheme: dark)";
 
 setWorkerUrl(`/maplibre/${getVersion()}/maplibre-gl-worker.mjs`);
 
-function applyStyle(map: LibreMap, dark: boolean) {
+export function applyStyle(map: LibreMap, dark: boolean) {
   map.setStyle(STYLE, {
     diff: false,
     transformStyle: (_, next) => quietStyle(next, dark),

@@ -20,6 +20,7 @@ from safarnama_api.persistence.models import (
     Tag,
 )
 from safarnama_api.review.apply import apply_all_places
+from safarnama_api.review.changes import apply_all_changes
 
 LOCAL_HOSTS = {"localhost"}
 
@@ -90,7 +91,8 @@ def load_files(session: Session, files: list[LoadedFile]) -> dict[str, Counter[s
             )
         )
     session.flush()
-    # The files just reset every place, so put our team's checks back.
+    # The files just reset every place, so put our team's work back.
+    apply_all_changes(session)
     apply_all_places(session)
     return results
 

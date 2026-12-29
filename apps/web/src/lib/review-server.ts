@@ -14,6 +14,7 @@ import {
   teamError,
   type TeamResult,
 } from "./account";
+import type { Options, PlaceProfile } from "./changes";
 import { getApiBaseUrl } from "./config";
 import {
   errorMessage,
@@ -42,6 +43,10 @@ export const getReviewItem = (ref: string) =>
 export const getReviewStops = (drive: string, kind: string) =>
   getSignedIn<ReviewItem[]>(`/stops?${new URLSearchParams({ drive, kind })}`);
 
+export const getOptions = () => getSignedIn<Options>("/options");
+export const getPlaceProfile = (ref: string) =>
+  getSignedIn<PlaceProfile>(`/place?${new URLSearchParams({ ref })}`);
+
 /** Leaves the page when someone may not see it, or when accounts are off. */
 export function requireAccess(failure: ApiFailure): void {
   if (failure.code === "review_disabled") notFound();
@@ -68,15 +73,22 @@ export async function postReview(
   ref: string,
   form: FormValues,
 ): Promise<string | null> {
+  return (await postChange("/item", reviewBody(ref, form))).error;
+}
+
+/** Saves a place or drive. `ref` is set when it is a new one. */
+export async function postChange(
+  path: "/item" | "/places" | "/place" | "/place/visibility" | "/drives",
+  body: unknown,
+): Promise<{ error: string | null; ref?: string }> {
   try {
-    const response = await post("/item", reviewBody(ref, form));
-    if (response.ok) return null;
-    return errorMessage(
-      response.status,
-      await response.json().catch(() => null),
-    );
+    const response = await post(path, body);
+    if (response.status === 204) return { error: null };
+    const answer: unknown = await response.json().catch(() => null);
+    if (!response.ok) return { error: errorMessage(response.status, answer) };
+    return { error: null, ref: (answer as { ref: string }).ref };
   } catch {
-    return NO_ANSWER;
+    return { error: NO_ANSWER };
   }
 }
 

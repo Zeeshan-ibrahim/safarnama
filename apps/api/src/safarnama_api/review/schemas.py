@@ -82,6 +82,13 @@ def is_google_maps(url: str) -> bool:
     )
 
 
+def check_evidence(basis: ReviewBasis, source_url: HttpUrl | None) -> None:
+    if source_url is not None and is_google_maps(str(source_url)):
+        raise ValueError("Google Maps can't be the source: its terms don't allow copying data.")
+    if basis is ReviewBasis.ONLINE and source_url is None:
+        raise ValueError("Add the link you checked.")
+
+
 class ReviewIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -94,10 +101,7 @@ class ReviewIn(BaseModel):
 
     @model_validator(mode="after")
     def _evidence(self) -> Self:
-        if self.source_url is not None and is_google_maps(str(self.source_url)):
-            raise ValueError("Google Maps can't be the source: its terms don't allow copying data.")
-        if self.basis is ReviewBasis.ONLINE and self.source_url is None:
-            raise ValueError("Add the link you checked.")
+        check_evidence(self.basis, self.source_url)
         if self.outcome is ReviewOutcome.PROBLEM:
             if self.note is None:
                 raise ValueError("Say what is wrong in the note.")
@@ -184,6 +188,7 @@ class Item(BaseModel):
     title: str
     subtitle: str | None
     status: ItemStatus
+    hidden: bool = False
     reviewer: str | None = None
     reviewed_at: datetime | None = None
 
