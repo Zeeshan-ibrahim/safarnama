@@ -18,6 +18,7 @@ export type ItemKind = StopKind | "pass";
 
 export interface Item {
   id: string; // "<owner id>/<ref>"
+  ref: string;
   kind: ItemKind;
   name: string;
   type: string | null;
@@ -27,14 +28,22 @@ export interface Item {
   alert: string | null;
 }
 
-export interface StopView {
-  id: string; // "stop-0"
+/** What a stop's stone shows. */
+export interface StopLook {
   role: "start" | "stop" | "end";
-  number: number; // counted from the first stop after the start
+  /** Overnight stops and the destination are counted. Pass-through stops are not. */
+  number: number | null;
+  nights: number;
+  kind: ItemKind;
+  type: string | null;
+}
+
+export interface StopView extends StopLook {
+  id: string; // "stop-0"
+  ref: string;
   nameSide: "left" | "right"; // on the map, clear of the buttons at the top right
   name: string;
   localName: string | null;
-  nights: number;
   location: LatLon;
   stays: Item[];
   sights: Item[];
@@ -58,6 +67,7 @@ export interface LegView {
   retry: boolean;
   line: LonLat[];
   pauses: Pause[];
+  destinations: Item[]; // ideas for another stop
   warnings: string[];
 }
 
@@ -117,6 +127,7 @@ function toItem(owner: string, info: StopInfo, detour?: number): Item {
   const type = typeLabel(info);
   return {
     id: `${owner}/${info.ref}`,
+    ref: info.ref,
     kind: info.kind,
     name: first(info.name) ?? KIND_LABELS[info.kind],
     type,
@@ -213,6 +224,7 @@ function pausesFor(id: string, leg: Leg, warnings: JourneyWarning[]): Pause[] {
         options: [
           {
             id: passId,
+            ref: warning.place_ref,
             kind: "pass",
             name: warning.place_name ?? KIND_LABELS.pass,
             type: null,
@@ -228,8 +240,29 @@ function pausesFor(id: string, leg: Leg, warnings: JourneyWarning[]): Pause[] {
   return unique;
 }
 
+/** The stone for each stop of a journey, in order. */
+export function stopLooks(
+  stops: ({ nights: number } & Pick<StopInfo, "kind" | "subtype">)[],
+): StopLook[] {
+  let count = 0;
+  return stops.map(({ nights, kind, subtype }, i) => {
+    const role = i === 0 ? "start" : i === stops.length - 1 ? "end" : "stop";
+    const counts = role === "end" || (role === "stop" && nights > 0);
+    return {
+      role,
+      number: counts ? ++count : null,
+      nights,
+      kind,
+      type: first(subtype),
+    };
+  });
+}
+
+export const stopName = (info: Pick<StopInfo, "name" | "kind">) =>
+  first(info.name) ?? KIND_LABELS[info.kind];
+
 export function toView(journey: Journey): JourneyView {
-  const names = journey.stops.map((s) => first(s.name) ?? KIND_LABELS[s.kind]);
+  const names = journey.stops.map(stopName);
   const legs = journey.legs.map((leg, i): LegView => {
     const id = `leg-${i}`;
     const from = names[i] ?? "";
@@ -246,6 +279,7 @@ export function toView(journey: Journey): JourneyView {
       retry: leg.reason === "routing_unavailable",
       line: leg.line,
       pauses: pausesFor(id, leg, warnings),
+      destinations: leg.destinations.map((d) => toItem(id, d)),
       warnings: warnings.map((w) => warningText(w, from)),
     };
   });
@@ -257,7 +291,7 @@ export function toView(journey: Journey): JourneyView {
       [...l.sights, ...l.breaks.flatMap((b) => b.options)].map((s) => s.ref),
     ),
   ]);
-  const last = journey.stops.length - 1;
+  const looks = stopLooks(journey.stops);
   const latitudes = journey.stops.map((s) => s.location.lat);
   const middle = (Math.min(...latitudes) + Math.max(...latitudes)) / 2;
   const stops = journey.stops.map((stop, i): StopView => {
@@ -266,12 +300,15 @@ export function toView(journey: Journey): JourneyView {
       infos.filter((s) => !onRoute.has(s.ref)).map((s) => toItem(id, s));
     return {
       id,
-      role: i === 0 ? "start" : i === last ? "end" : "stop",
-      number: i,
-      nameSide: stop.location.lat > middle ? "left" : "right",
+      ref: stop.ref,
+      ...looks[i]!,
+      // Pass-through stops use the other side, clear of the stops around them.
+      nameSide:
+        stop.location.lat > middle !== (looks[i]!.number === null && i > 0)
+          ? "left"
+          : "right",
       name: names[i]!,
       localName: first(stop.local_name),
-      nights: stop.nights,
       location: stop.location,
       stays: nearby(stop.stays),
       sights: nearby(stop.attractions),
@@ -333,4 +370,87 @@ export function partOfLines<T extends { points: LonLat[] }>(
     left -= line.points.length;
     return { ...line, points };
   });
+}
+
+/** Distance, driving time and nights. Leaves out what we don't know. */
+export const summaryOf = (view: JourneyView) =>
+  [
+    view.km !== null && kmLabel(view.km),
+    view.minutes !== null &&
+      `${timeLabel(view.minutes, view.confirmed)} driving`,
+    view.nights > 0 && nightsLabel(view.nights),
+  ].filter((part) => part !== false);
+
+const near = (kind: string, where: string) =>
+  `${kind.charAt(0).toUpperCase()}${kind.slice(1)} ${where}`;
+const kindOf = (look: Pick<StopLook, "kind" | "type">) =>
+  look.type ?? KIND_LABELS[look.kind];
+
+export interface Idea {
+  item: Item;
+  detail: string;
+}
+
+const IDEAS_AROUND_STOP = 3;
+
+/** Places to add, in travel order: beside the road, and around each stop. */
+export function ideasFor(view: JourneyView, stops: { ref: string }[]): Idea[] {
+  const used = new Set(stops.map((s) => s.ref));
+  const ideas = view.stops.flatMap((stop, i) => {
+    const leg = view.legs[i];
+    const beside = leg && [
+      ...leg.destinations,
+      ...legItems(leg).filter((x) =>
+        ["attraction", "viewpoint"].includes(x.kind),
+      ),
+    ];
+    return [
+      ...stop.sights.slice(0, IDEAS_AROUND_STOP).map((item) => ({
+        item,
+        detail: near(kindOf(item), `near ${stop.name}`),
+      })),
+      ...(beside ?? []).map((item) => ({
+        item,
+        detail: near(kindOf(item), `between ${leg!.from} and ${leg!.to}`),
+      })),
+    ];
+  });
+  return ideas.filter(
+    ({ item }) => !used.has(item.ref) && Boolean(used.add(item.ref)),
+  );
+}
+
+/** What a new stop does to the journey, in words. */
+export function effectOf(
+  before: JourneyView,
+  after: JourneyView,
+  index: number,
+) {
+  const stop = after.stops[index]!;
+  const [from, to] = [after.stops[index - 1], after.stops[index + 1]];
+  const known = after.km !== null && after.minutes !== null;
+  const km = known && before.km !== null ? after.km! - before.km : null;
+  const time =
+    known && before.minutes !== null ? after.minutes! - before.minutes : null;
+  const adds = [
+    km !== null && km > 0 && kmLabel(km),
+    time !== null && time > 0 && `about ${minutes(time)}`,
+  ].filter(Boolean);
+  const old = new Set(before.alerts.map((a) => a.text));
+  return {
+    detail: near(kindOf(stop), `between ${from?.name} and ${to?.name}`),
+    title: !known
+      ? null
+      : adds.length > 0
+        ? `Adds ${adds.join(" and ")}`
+        : km === null
+          ? null
+          : "Already on your way",
+    totals: known
+      ? `Your journey becomes ${kmLabel(after.km!)}, ${timeLabel(after.minutes!, after.confirmed)} driving.`
+      : null,
+    /** The new stop would leave the journey without totals. */
+    noRoad: !known && before.km !== null,
+    alerts: after.alerts.map((a) => a.text).filter((text) => !old.has(text)),
+  };
 }

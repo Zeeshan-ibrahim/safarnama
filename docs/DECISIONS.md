@@ -2,6 +2,20 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Changing and sharing a journey: 29 December 2026
+- **Status:** the owner approved building this from the supplied screens. The rules below are proposed, for owner review.
+- **Decision:**
+  - **The page address is the journey.** Every change updates it, and the server works the route out again. We store nothing, so there are no accounts and nothing to delete.
+  - A new stop goes where it adds the least driving, using real routes (`POST /journeys/add`). It never goes before the start or after the destination, but people can move it.
+  - Nothing is added without a preview of its effect. A place we know no road to can't be added.
+  - The start can't be moved or removed. A journey has 2 to 10 stops, including the start.
+  - A stop with 0 nights is a pass-through stop. It has an icon in place of a number, so numbers count overnight stops and the destination.
+  - Changes happen at once and can be undone. If a new route can't be worked out, the change is kept and the last route stays on screen, marked as old.
+  - A shared link opens for reading. "Make my own copy" opens the same journey for changes. This is a courtesy, not protection: the link contains the whole journey.
+  - Search engines are asked not to list journeys.
+- **Differences from the designs:** links are long, because short ones need stored journeys. The link's preview picture shows the route without a map behind it.
+- **Limits:** a sent link can't be changed or withdrawn. Off Vercel, set `metadataBase` in the web app, or preview pictures will point to the wrong address.
+
 ## Landing page, questions and overnight stops: 29 December 2026
 - **Status:** the owner approved building this from the supplied screens. The rules below are proposed, for owner review.
 - **Decision:**

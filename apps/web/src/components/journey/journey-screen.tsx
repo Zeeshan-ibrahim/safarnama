@@ -1,12 +1,21 @@
 "use client";
 
-import { Layers, Scan } from "lucide-react";
+import {
+  CopyPlus,
+  Layers,
+  LoaderCircle,
+  Pencil,
+  Scan,
+  Share2,
+} from "lucide-react";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   type PointerEvent,
+  type ReactNode,
   useEffect,
   useMemo,
+  useOptimistic,
   useRef,
   useState,
   useTransition,
@@ -14,22 +23,36 @@ import {
 import { Sources } from "@/components/data-status";
 import { Message } from "@/components/notice";
 import { formatDate } from "@/lib/format";
-import type { Journey, LonLat } from "@/lib/journey";
+import {
+  type Addition,
+  type Journey,
+  journeyHref,
+  type JourneyRequest,
+  type LonLat,
+  type Stop,
+  type StopInfo,
+} from "@/lib/journey";
+import { insertStop, isFull, setNights, timeChange } from "@/lib/journey-edit";
 import {
   focusPoints,
+  ideasFor,
   type Item,
   type ItemKind,
   KIND_LABELS,
-  kmLabel,
   legItems,
-  nightsLabel,
   ownerOf,
-  timeLabel,
+  stopLooks,
+  stopName,
+  summaryOf,
   toView,
 } from "@/lib/journey-view";
-import { Itinerary } from "./itinerary";
+import { AddPanel, type Place, type Preview, PreviewPanel } from "./add-panel";
+import { EditPanel, nightsText } from "./edit-panel";
+import { type Actions, Itinerary } from "./itinerary";
 import type { MapMarker } from "./map-canvas";
 import { ItemMarker, StopMarker } from "./markers";
+import { ShareDialog } from "./share-dialog";
+import { UndoToast } from "./undo-toast";
 
 const MapCanvas = dynamic(() => import("./map-canvas"), {
   ssr: false,
@@ -52,7 +75,51 @@ const ORDER: Sheet[] = ["peek", "half", "full"];
 
 const lonLat = (l: { lat: number; lon: number }): LonLat => [l.lon, l.lat];
 
-export function JourneyScreen({ journey }: { journey: Journey }) {
+const unanswered = (journey: Journey) =>
+  journey.legs.some((leg) => leg.reason === "routing_unavailable");
+
+interface ScreenProps {
+  /** What the address asks for. The address is the only place a journey is kept. */
+  request: JourneyRequest;
+  /** Opened from a shared link: for reading, until someone makes a copy. */
+  shared?: boolean;
+}
+
+/** Keeps the last journey that worked on screen when a change can't be worked out. */
+export function JourneyScreen({
+  journey,
+  problem,
+  ...props
+}: ScreenProps & { journey: Journey | null; problem?: ReactNode }) {
+  const [last, setLast] = useState(journey);
+  if (
+    journey &&
+    journey !== last &&
+    (!last || unanswered(last) || !unanswered(journey))
+  ) {
+    setLast(journey);
+  }
+  if (!last) return problem;
+  return <Screen {...props} journey={last} failed={journey !== last} />;
+}
+
+interface Change {
+  id: number;
+  text: string;
+  href: string;
+  before: Stop[];
+  /** Driving time before a change of route. Null when there is nothing to compare. */
+  minutes: number | null;
+}
+
+type Mode = "journey" | "edit" | "add" | "preview";
+
+function Screen({
+  request,
+  shared = false,
+  journey,
+  failed,
+}: ScreenProps & { journey: Journey; failed: boolean }) {
   const view = useMemo(() => toView(journey), [journey]);
   // One selection for the map and the itinerary. Neither keeps its own.
   const [selected, setSelected] = useState<string | null>(null);
@@ -67,10 +134,110 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
   const panel = useRef<HTMLDivElement>(null);
   const drag = useRef({ from: 0, moved: false });
 
+  // Edits show at once, and the address and the route follow.
+  const [stops, showStops] = useOptimistic(request.stops);
+  const [changing, startChange] = useTransition();
+  const [change, setChange] = useState<Change | null>(null);
+  const [mode, setMode] = useState<Mode>("journey");
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [added, setAdded] = useState<Record<string, StopInfo>>({});
+  const [sharing, setSharing] = useState(false);
+  const href = journeyHref(request);
+
+  // Ids count from the start, so they mean something else once the stops change.
+  const route = journey.stops.map((s) => s.ref).join(" ");
+  const [shownRoute, setShownRoute] = useState(route);
+  if (route !== shownRoute) {
+    setShownRoute(route);
+    setSelected(null);
+    setSeen(new Set());
+    setOverview((n) => n + 1);
+  }
+
+  function go(next: Stop[]) {
+    startChange(() => {
+      showStops(next);
+      router.replace(journeyHref({ ...request, stops: next }), {
+        scroll: false,
+      });
+    });
+  }
+
+  function edit(next: Stop[], text: string, routeChanged = true) {
+    setChange((last) => ({
+      id: (last?.id ?? 0) + 1,
+      text,
+      href: journeyHref({ ...request, stops: next }),
+      before: stops,
+      minutes: routeChanged && !changing && !failed ? view.minutes : null,
+    }));
+    go(next);
+  }
+
+  function undo() {
+    if (!change) return;
+    setChange(null);
+    go(change.before);
+  }
+
+  function open(next: Mode) {
+    setMode(next);
+    setHovered(null);
+    setSelected(null);
+    if (next !== "preview") setPreview(null);
+    setSheet(next === "edit" || next === "add" ? "full" : "half");
+  }
+
+  async function openPreview(place: Place) {
+    const waiting: Preview = { place, result: null };
+    open("preview");
+    setPreview(waiting);
+    let result: Preview["result"] = "failed";
+    try {
+      const response = await fetch("/api/journeys/add", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          journey: { ...request, stops },
+          ref: place.ref,
+        }),
+      });
+      if (response.ok) {
+        const addition = (await response.json()) as Addition;
+        if (!unanswered(addition.journey)) result = addition;
+      }
+    } catch {
+      // Offline, or an answer we can't read. The panel offers another try.
+    }
+    // Someone may have gone back or chosen another place in the meantime.
+    setPreview((now) => (now === waiting ? { place, result } : now));
+  }
+
+  function addPreviewed(nights: number) {
+    const result = preview?.result;
+    if (!result || result === "failed") return;
+    const info = result.journey.stops[result.index]!;
+    setAdded((all) => ({ ...all, [info.ref]: info }));
+    edit(
+      insertStop(stops, result.index, { ref: info.ref, nights }),
+      `Added ${stopName(info)}.`,
+    );
+    open("journey");
+  }
+
+  useEffect(() => {
+    if (mode === "journey" && !change) return;
+    panel.current?.querySelector("h1")?.focus({ preventScroll: true });
+    if (panel.current) panel.current.scrollTop = 0;
+    // Only when the panel is replaced, not when a change comes in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
   function select(id: string | null) {
     setSelected(id);
     // Show the itinerary and the map together, whichever one was used.
     if (id) {
+      setMode("journey");
       setSheet("half");
       setSeen((before) => new Set(before).add(id));
     }
@@ -98,15 +265,32 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
     if (sheet === "peek" && panel.current) panel.current.scrollTop = 0;
   }, [sheet]);
 
+  const addition =
+    preview?.result && preview.result !== "failed" ? preview.result : null;
+  // While a new stop is considered, the map shows the journey as it would be.
+  const mapView = useMemo(
+    () => (addition ? toView(addition.journey) : view),
+    [addition, view],
+  );
   const lines = useMemo(
-    () => view.legs.map((leg) => ({ id: leg.id, points: leg.line })),
-    [view],
+    () => mapView.legs.map((leg) => ({ id: leg.id, points: leg.line })),
+    [mapView],
   );
-  const focus = useMemo(
-    () =>
-      selected ? { id: selected, points: focusPoints(view, selected) } : null,
-    [view, selected],
-  );
+  const focus = useMemo(() => {
+    if (addition) {
+      const around = mapView.stops.slice(
+        addition.index - 1,
+        addition.index + 2,
+      );
+      return {
+        id: `preview ${addition.index}`,
+        points: around.map((stop) => lonLat(stop.location)),
+      };
+    }
+    return selected
+      ? { id: selected, points: focusPoints(view, selected) }
+      : null;
+  }, [addition, mapView, view, selected]);
 
   const active = selected && ownerOf(selected);
   const kinds = [
@@ -135,7 +319,8 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
     content: <ItemMarker item={item} {...state(item.id)} />,
   });
 
-  const items = [
+  const ideas = ideasFor(view, stops);
+  const suggestions = [
     // One choice per break until its drive is open, to keep the whole journey readable.
     ...view.legs.flatMap((leg) =>
       leg.pauses.flatMap((pause) =>
@@ -149,22 +334,124 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
   ].filter((item) => !hidden.has(item.kind) || item.id === selected);
 
   const markers: MapMarker[] = [
-    ...items.map(itemMarker),
-    ...view.stops.map((stop) => ({
+    ...(mode === "add"
+      ? ideas.map(({ item }) => ({
+          ...itemMarker(item),
+          content: (
+            <ItemMarker
+              item={item}
+              {...state(item.id)}
+              onSelect={() => openPreview(item)}
+            />
+          ),
+        }))
+      : mode === "preview"
+        ? []
+        : suggestions.map(itemMarker)),
+    ...mapView.stops.map((stop, i) => ({
       id: stop.id,
       position: lonLat(stop.location),
       main: true,
       layer: layer(stop.id, 10),
-      content: <StopMarker stop={stop} {...state(stop.id)} />,
+      content: (
+        <StopMarker
+          stop={stop}
+          {...state(stop.id)}
+          {...(addition && {
+            selected: i === addition.index,
+            seen: false,
+            onSelect: () => undefined,
+          })}
+        />
+      ),
     })),
   ];
 
-  const summary = [
-    view.km !== null && kmLabel(view.km),
-    view.minutes !== null &&
-      `${timeLabel(view.minutes, view.confirmed)} driving`,
-    view.nights > 0 && nightsLabel(view.nights),
-  ].filter(Boolean);
+  const summary = summaryOf(view);
+  const status = changing ? (
+    <p role="status" className="mt-1 flex items-center gap-2">
+      <LoaderCircle
+        aria-hidden="true"
+        className="text-pine size-5 motion-safe:animate-spin"
+      />
+      Working out the new route
+    </p>
+  ) : (
+    summary.length > 0 && (
+      <p className="mt-1 tabular-nums">
+        {summary.join(" · ")}
+        {failed && ", from before your change"}
+      </p>
+    )
+  );
+  const failure = failed && !changing && (
+    <div className="mt-3">
+      <Message tone="info">
+        <p>We couldn&apos;t work out the new route. Your change is kept.</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => startChange(() => router.refresh())}
+            className="btn btn-main"
+          >
+            Try again
+          </button>
+          {change && (
+            <button type="button" onClick={undo} className="btn btn-second">
+              Undo the last change
+            </button>
+          )}
+        </div>
+      </Message>
+    </div>
+  );
+
+  // A stop that was just added isn't in the last journey that worked.
+  const known: Record<string, StopInfo> = {
+    ...added,
+    ...Object.fromEntries(journey.stops.map((s) => [s.ref, s])),
+  };
+  const infos = stops.map(({ ref, nights }) => ({
+    ...(known[ref] ?? {
+      name: "Your stop",
+      kind: "town" as const,
+      subtype: null,
+    }),
+    nights,
+  }));
+  const looks = stopLooks(infos);
+
+  const used = (ref: string) => stops.some((stop) => stop.ref === ref);
+  const indexOf = (id: string) => Number(id.replace("stop-", ""));
+  const actions: Actions | undefined = shared
+    ? undefined
+    : {
+        nightsAt: (stop) => {
+          const now = stops[indexOf(stop.id)];
+          return now?.ref === stop.ref ? now.nights : null;
+        },
+        onNights: (stop, nights) =>
+          edit(
+            setNights(stops, indexOf(stop.id), nights),
+            nightsText(stop.name, nights),
+            false,
+          ),
+        canAdd: (item) =>
+          item.kind !== "stay" &&
+          item.kind !== "pass" &&
+          !used(item.ref) &&
+          !isFull(stops),
+        onAdd: openPreview,
+        onUndo: change ? undo : null,
+        onEdit: () => open("edit"),
+      };
+
+  const toast =
+    change && !changing && !failed && change.href === href
+      ? [change.text, timeChange(change.minutes, view.minutes)]
+          .filter(Boolean)
+          .join(" ")
+      : null;
 
   function endDrag(event: PointerEvent) {
     const distance = event.clientY - drag.current.from;
@@ -203,14 +490,101 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
           ref={panel}
           className={`relative min-h-0 flex-1 px-4 pb-6 md:overflow-y-auto md:pt-5 ${sheet === "peek" ? "overflow-hidden" : "overflow-y-auto"}`}
         >
-          <h1 className="text-heading">{view.title}</h1>
-          {summary.length > 0 && (
-            <p className="mt-1 tabular-nums">{summary.join(" · ")}</p>
+          {mode === "edit" && (
+            <EditPanel
+              stops={stops}
+              rows={infos.map((info, i) => ({
+                look: looks[i]!,
+                name: stopName(info),
+              }))}
+              summary={
+                <>
+                  {status}
+                  {failure}
+                </>
+              }
+              onChange={(next, text, routeChanged) => {
+                edit(next, text, routeChanged);
+                // The button that was pressed goes away with its stop.
+                if (next.length < stops.length) {
+                  panel.current?.querySelector("h1")?.focus();
+                }
+              }}
+              onAdd={() => open("add")}
+              onDone={() => open("journey")}
+            />
+          )}
+          {mode === "add" && (
+            <AddPanel
+              ideas={ideas}
+              used={used}
+              picking={sheet === "peek"}
+              hovered={hovered}
+              onHover={setHovered}
+              onPick={() => setSheet("peek")}
+              onPlace={openPreview}
+              onBack={() => open("edit")}
+            />
+          )}
+          {mode === "preview" && preview && (
+            <PreviewPanel
+              preview={preview}
+              before={view}
+              onRetry={() => openPreview(preview.place)}
+              onAdd={addPreviewed}
+              onBack={() => open("add")}
+            />
           )}
           <div
+            hidden={mode !== "journey"}
             // Reaching anything below the summary by keyboard opens the sheet.
             onFocus={() => sheet === "peek" && setSheet("half")}
           >
+            {/* Only the panel in use has the page's heading. */}
+            {mode === "journey" && (
+              <h1 tabIndex={-1} className="text-heading outline-none">
+                {view.title}
+              </h1>
+            )}
+            {status}
+            {shared ? (
+              <div className="mt-1 text-sm">
+                <p className="text-muted">Times updated just now</p>
+                <button
+                  type="button"
+                  disabled={changing}
+                  onClick={() => startChange(() => router.push(href))}
+                  className="btn btn-main my-3 min-h-12 w-full text-base"
+                >
+                  <CopyPlus aria-hidden="true" className="size-5" />
+                  Make my own copy
+                </button>
+                <p className="text-muted">
+                  You are reading a shared journey. Your copy is yours to
+                  change.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-3 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSharing(true)}
+                  className="btn btn-main"
+                >
+                  <Share2 aria-hidden="true" className="size-5" />
+                  Share
+                </button>
+                <button
+                  type="button"
+                  onClick={() => open("edit")}
+                  className="btn btn-second"
+                >
+                  <Pencil aria-hidden="true" className="size-5" />
+                  Edit
+                </button>
+              </div>
+            )}
+            {failure}
             {view.km === null && (
               <p className="mt-2 text-sm">
                 There is no total, because part of the route is missing.
@@ -235,8 +609,12 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
                 ))}
               </div>
             )}
-            <div className="mt-4">
+            <div
+              aria-busy={changing}
+              className={`mt-4 ${changing ? "opacity-60" : ""}`}
+            >
               <Itinerary
+                actions={actions}
                 view={view}
                 selected={selected}
                 hovered={hovered}
@@ -296,7 +674,8 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
               selectedLine={active?.startsWith("leg-") ? active : null}
               focus={focus}
               overview={overview}
-              onSelectLine={select}
+              dimmed={changing}
+              onSelectLine={mode === "journey" ? select : undefined}
               onError={() => setMapFailed(true)}
             />
             <div className="absolute top-3 right-3 flex flex-col items-end gap-2 text-sm md:top-[7.25rem]">
@@ -305,6 +684,7 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
                 aria-label="Whole journey"
                 title="Whole journey"
                 onClick={() => {
+                  if (mode === "preview") open("add");
                   setSelected(null);
                   setOverview((n) => n + 1);
                 }}
@@ -350,6 +730,20 @@ export function JourneyScreen({ journey }: { journey: Journey }) {
           </>
         )}
       </section>
+
+      <div
+        role="status"
+        className="pointer-events-none absolute inset-x-3 bottom-4 z-30 flex justify-center md:left-[352px] lg:left-[432px]"
+      >
+        {toast && <UndoToast key={change!.id} text={toast} onUndo={undo} />}
+      </div>
+      {sharing && (
+        <ShareDialog
+          title={view.title}
+          href={`${href}&shared=1`}
+          onClose={() => setSharing(false)}
+        />
+      )}
     </div>
   );
 }

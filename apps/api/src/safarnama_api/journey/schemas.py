@@ -41,6 +41,23 @@ class JourneyIn(BaseModel):
         return self
 
 
+class AddIn(BaseModel):
+    """A journey, and a place to add to it."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    journey: JourneyIn
+    ref: StopRef
+
+    @model_validator(mode="after")
+    def _has_room(self) -> Self:
+        if len(self.journey.stops) >= MAX_STOPS:
+            raise ValueError("the journey is full")
+        if any(stop.ref == self.ref for stop in self.journey.stops):
+            raise ValueError("the place is already on the journey")
+        return self
+
+
 class TripIn(BaseModel):
     """Where someone wants to go, before any stops are chosen."""
 
@@ -122,6 +139,7 @@ class LegOut(BaseModel):
     line: list[tuple[float, float]] = []  # lon, lat, as in GeoJSON
     breaks: list[Break] = []
     sights: list[Suggestion] = []
+    destinations: list[StopInfo] = []  # ours, near the road, in travel order
 
 
 class WarningType(StrEnum):
@@ -172,3 +190,10 @@ class JourneyOut(BaseModel):
     totals: Totals | None  # None unless every leg has a route
     warnings: list[WarningOut]
     source: RouteSource
+
+
+class AddOut(BaseModel):
+    """The journey with the new stop where it adds the least driving."""
+
+    index: int  # of the new stop in `journey.stops`
+    journey: JourneyOut

@@ -4,6 +4,7 @@ from collections.abc import Iterable, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime
+from itertools import pairwise
 from typing import Protocol
 
 from geoalchemy2 import Geometry
@@ -22,12 +23,14 @@ from safarnama_api.routing.types import (
     Point,
     ResolvedLeg,
     RouteProvider,
+    RoutingError,
     UnresolvedLeg,
 )
 from safarnama_api.stops.nearby import find_nearby
 from safarnama_api.stops.types import NearbyStop, StopKind
 
 NEAR_ROUTE_METERS = 1000
+NEAR_DESTINATION_METERS = 10_000
 NEAR_STAY_METERS = 5000
 NEAR_ATTRACTION_METERS = 20_000
 MAX_NEARBY = 10
@@ -113,6 +116,36 @@ class JourneyService:
             ),
         )
 
+    def add(self, request: out.AddIn) -> out.AddOut:
+        """Puts a new stop where it adds the least driving, never before the start or
+        after the destination. The traveller can move it."""
+        journey = request.journey
+        new = self._waypoint(out.StopIn(ref=request.ref))
+        points = [self._waypoint(s).point for s in journey.stops]
+        legs = list(pairwise(points))
+        drives = {d for a, b in legs for d in ((a, b), (a, new.point), (new.point, b))}
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            seconds = dict(zip(drives, pool.map(self._drive_seconds, drives), strict=True))
+        known = []
+        for leg, (a, b) in enumerate(legs):
+            there, back = seconds[a, new.point], seconds[new.point, b]
+            if there is not None and back is not None:
+                known.append((there + back - (seconds[a, b] or 0), leg))
+        # Without any road there is no best place. The plan then says which leg is missing.
+        index = min(known)[1] + 1 if known else len(points) - 1
+        stops = [*journey.stops]
+        stops.insert(index, out.StopIn(ref=request.ref))
+        return out.AddOut(
+            index=index, journey=self.plan(journey.model_copy(update={"stops": stops}))
+        )
+
+    def _drive_seconds(self, ends: tuple[Point, Point]) -> int | None:
+        # The engine's quick table has no answers for long drives, so this asks for routes.
+        try:
+            return self.engine.drive(*ends).duration_seconds
+        except RoutingError:
+            return None
+
     def suggest(self, trip: out.TripIn) -> out.TripOut:
         """Adds nights on the way, so that no day has too much driving."""
         ends = [self._waypoint(out.StopIn(ref=ref)) for ref in (trip.start, trip.destination)]
@@ -171,15 +204,7 @@ class JourneyService:
             if row is None:
                 raise UnknownStopError(stop.ref)
             place, lat, lon = row
-            info = out.StopInfo(
-                ref=stop.ref,
-                kind=(StopKind.ATTRACTION if place.kind == PlaceKind.ATTRACTION else "destination"),
-                subtype=place.category,
-                name=place.canonical_name,
-                local_name=None,
-                location=out.LatLon(lat=lat, lon=lon),
-            )
-            return _Waypoint(info, Point(lat, lon), stop.nights, place.slug)
+            return _Waypoint(_place_info(place, lat, lon), Point(lat, lon), stop.nights, place.slug)
         point = cast(RouteStop.location, Geometry)
         found = self.session.execute(
             select(RouteStop, func.ST_Y(point), func.ST_X(point)).where(RouteStop.osm_key == key)
@@ -263,8 +288,26 @@ class JourneyService:
         result.time_basis = out.TimeBasis.CONFIRMED if confirmed else out.TimeBasis.ESTIMATE
         result.access = check.access if check is not None else None
         result.line = [(p.lon, p.lat) for p in leg.path.line]
-        self._suggest(result, leg, style, {start.info.ref, end.info.ref})
+        used = {start.info.ref, end.info.ref}
+        self._suggest(result, leg, style, used)
+        result.destinations = self._destinations(leg, used)
         return result
+
+    def _destinations(self, leg: ResolvedLeg, used: set[str]) -> list[out.StopInfo]:
+        """Our own destinations close to the road, as ideas for another stop."""
+        point = cast(Place.location, Geometry)
+        line = func.ST_GeogFromText(_line(leg))
+        rows = self.session.execute(
+            select(Place, func.ST_Y(point), func.ST_X(point))
+            .where(
+                Place.kind == PlaceKind.DESTINATION,
+                Place.is_synthetic.in_([False, self.include_synthetic]),
+                func.ST_DWithin(Place.location, line, NEAR_DESTINATION_METERS),
+            )
+            .order_by(func.ST_LineLocatePoint(cast(line, Geometry), point), Place.slug)
+        )
+        found = [_place_info(place, lat, lon) for place, lat, lon in rows]
+        return [info for info in found if info.ref not in used]
 
     def _nearby(self, leg: ResolvedLeg, kinds: set[StopKind]) -> list[NearbyStop]:
         if len(leg.path.line) < 2:
@@ -436,6 +479,17 @@ def _wkt(point: Point) -> str:
 def _line(leg: ResolvedLeg) -> str:
     points = leg.path.line if len(leg.path.line) > 1 else leg.path.line * 2
     return "SRID=4326;LINESTRING(" + ",".join(f"{p.lon} {p.lat}" for p in points) + ")"
+
+
+def _place_info(place: Place, lat: float, lon: float) -> out.StopInfo:
+    return out.StopInfo(
+        ref=f"place:{place.slug}",
+        kind=StopKind.ATTRACTION if place.kind == PlaceKind.ATTRACTION else "destination",
+        subtype=place.category,
+        name=place.canonical_name,
+        local_name=None,
+        location=out.LatLon(lat=lat, lon=lon),
+    )
 
 
 def _info(stop: NearbyStop) -> out.StopInfo:

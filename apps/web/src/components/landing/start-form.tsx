@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleDot } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState, useTransition } from "react";
 import { EMPTY, PlaceField, resolvePlace } from "@/components/plan/place-field";
@@ -72,7 +73,7 @@ export function StartForm() {
       <PlaceField
         label="From"
         placeholder="City or town"
-        start
+        Icon={CircleDot}
         value={from}
         error={errors.from}
         onChange={(value) => {

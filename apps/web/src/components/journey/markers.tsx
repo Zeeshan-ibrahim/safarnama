@@ -19,6 +19,7 @@ import {
   type ItemKind,
   KIND_LABELS,
   nightsLabel,
+  type StopLook,
   type StopView,
 } from "@/lib/journey-view";
 
@@ -44,7 +45,10 @@ const TONES = {
 };
 
 /** Kinds differ by icon first and by colour second. */
-function look(item: Item): { Icon: LucideIcon; tone: keyof typeof TONES } {
+function look(item: Pick<Item, "kind" | "type">): {
+  Icon: LucideIcon;
+  tone: keyof typeof TONES;
+} {
   const type = item.type?.toLowerCase() ?? "";
   if (item.kind === "pass") return { Icon: TriangleAlert, tone: "alert" };
   if (type.includes("lake")) return { Icon: Waves, tone: "lake" };
@@ -102,7 +106,7 @@ export function ItemStone({ item, ...state }: State & { item: Item }) {
   );
 }
 
-export function StopStone({ stop, ...state }: State & { stop: StopView }) {
+export function StopStone({ stop, ...state }: State & { stop: StopLook }) {
   const size = `h-10 w-8 ${grow(state)}`;
   const { selected, seen } = state;
   if (stop.role === "start") {
@@ -110,6 +114,16 @@ export function StopStone({ stop, ...state }: State & { stop: StopView }) {
       <IconStone
         Icon={CircleDot}
         tone={selected ? "selected" : seen ? "seen" : "pine"}
+        className={size}
+      />
+    );
+  }
+  if (stop.number === null) {
+    const { Icon, tone } = look(stop);
+    return (
+      <IconStone
+        Icon={Icon}
+        tone={selected ? "selected" : seen ? "seen" : tone}
         className={size}
       />
     );
@@ -174,14 +188,14 @@ const NAME =
   "text-ink pointer-events-none absolute top-1/2 -translate-y-1/2 text-sm leading-tight whitespace-nowrap [paint-order:stroke] [-webkit-text-stroke:4px_var(--page)]";
 const SIDES = { left: "right-full text-right", right: "left-full text-left" };
 
-export const roleLabel = (stop: StopView) =>
+export const roleLabel = (stop: StopLook) =>
   stop.role === "start"
     ? "Start"
     : stop.nights > 0
       ? nightsLabel(stop.nights)
       : stop.role === "end"
         ? "End"
-        : null;
+        : "Pass through";
 
 export function StopMarker({
   stop,
@@ -189,7 +203,12 @@ export function StopMarker({
   onHover,
   ...state
 }: MarkerProps & { stop: StopView }) {
-  const place = stop.role === "start" ? "Start" : `Stop ${stop.number}`;
+  const place =
+    stop.role === "start"
+      ? "Start"
+      : stop.number === null
+        ? "Pass-through stop"
+        : `Stop ${stop.number}`;
   return (
     <button
       type="button"

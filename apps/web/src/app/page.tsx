@@ -108,8 +108,8 @@ const HOW = [
     text: "The whole road on one map, with drive times, overnight stops and places to take a break.",
   },
   {
-    title: "Look around each stop",
-    text: "Open a stop to see the lakes, forts and places to stay close to it.",
+    title: "Shape it with stops",
+    text: "Add a lake, stay another night or drop a detour. The route and the totals follow.",
   },
 ];
 

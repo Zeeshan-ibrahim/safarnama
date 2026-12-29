@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleAlert, CircleDot, MapPin } from "lucide-react";
+import { CircleAlert, type LucideIcon, MapPin } from "lucide-react";
 import { type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { placeDetail, type PlaceOption } from "@/lib/places";
 
@@ -46,7 +46,7 @@ export async function resolvePlace(
 export function PlaceField({
   label,
   placeholder,
-  start = false,
+  Icon = MapPin,
   value,
   error,
   autoFocus,
@@ -54,7 +54,7 @@ export function PlaceField({
 }: {
   label: string;
   placeholder: string;
-  start?: boolean;
+  Icon?: LucideIcon;
   value: PlaceValue;
   error?: string;
   autoFocus?: boolean;
@@ -112,7 +112,6 @@ export function PlaceField({
     }
   }
 
-  const Icon = start ? CircleDot : MapPin;
   return (
     <div className="relative">
       <label htmlFor={id} className="label">

@@ -41,6 +41,8 @@ export interface MapCanvasProps {
   /** Raise it to show the whole journey again. */
   overview: number;
   onSelectLine?: (id: string) => void;
+  /** While a new route is being worked out. */
+  dimmed?: boolean;
   /** A picture of the journey: no moving, no buttons, and turned to fit a wide space. */
   still?: { bearing: number };
   onError: () => void;
@@ -154,6 +156,7 @@ function PlacedMarker({ map, marker }: { map: LibreMap; marker: MapMarker }) {
 
 export default function MapCanvas(props: MapCanvasProps) {
   const { lines, markers, selectedLine, focus, overview, still } = props;
+  const { dimmed = false } = props;
   const container = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<LibreMap | null>(null);
   const [styled, setStyled] = useState(0);
@@ -268,6 +271,11 @@ export default function MapCanvas(props: MapCanvasProps) {
       5,
     ]);
   }, [map, styled, selectedLine]);
+
+  useEffect(() => {
+    if (!map || styled === 0 || !map.getLayer(ROUTE)) return;
+    map.setPaintProperty(ROUTE, "line-opacity", dimmed ? 0.35 : 1);
+  }, [map, styled, dimmed]);
 
   useEffect(() => {
     if (!map) return;

@@ -86,6 +86,7 @@ export function testJourney(): Journey {
         sights: [
           suggestion(info("osm:node/9", "viewpoint", "Ridge View"), 20_000),
         ],
+        destinations: [info("place:delta", "destination", "Delta", "town")],
       },
       {
         from_ref: "place:beta",
@@ -101,6 +102,7 @@ export function testJourney(): Journey {
         ],
         breaks: [],
         sights: [suggestion(pass, 10_000)],
+        destinations: [],
       },
     ],
     totals: {

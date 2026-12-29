@@ -4,6 +4,7 @@ import {
   Bus,
   Car,
   CircleCheck,
+  CircleDot,
   KeyRound,
   LocateFixed,
   type LucideIcon,
@@ -259,7 +260,7 @@ export function Question({
             placeholder={
               step === "from" ? "City or town" : "Hunza, Naran, Skardu"
             }
-            start={step === "from"}
+            Icon={step === "from" ? CircleDot : undefined}
             value={place}
             error={error}
             autoFocus

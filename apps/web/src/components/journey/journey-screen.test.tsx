@@ -1,11 +1,26 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { useEffect, useMemo, useState } from "react";
 import { beforeEach, vi } from "vitest";
 import { testJourney } from "@/journey-test-data";
+import type { Journey, JourneyRequest } from "@/lib/journey";
+import { parseJourney } from "@/lib/journey";
 import { JourneyScreen } from "./journey-screen";
 import type { MapCanvasProps } from "./map-canvas";
 
 const refresh = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+const push = vi.fn();
+// Stands in for the server: a new address brings a new journey.
+let visit: (href: string) => void = () => undefined;
+const replace = vi.fn((href: string) => visit(href));
+const router = { refresh, push, replace };
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
 
 let map: MapCanvasProps;
 vi.mock("./map-canvas", () => ({
@@ -16,13 +31,20 @@ vi.mock("./map-canvas", () => ({
 }));
 
 beforeEach(() => {
-  refresh.mockClear();
+  vi.clearAllMocks();
+  visit = () => undefined;
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   Element.prototype.scrollTo = vi.fn();
 });
 
+const requestFor = (journey: Journey): JourneyRequest => ({
+  stops: journey.stops.map(({ ref, nights }) => ({ ref, nights })),
+  style: "explore",
+  month: null,
+});
+
 async function open(journey = testJourney()) {
-  render(<JourneyScreen journey={journey} />);
+  render(<JourneyScreen request={requestFor(journey)} journey={journey} />);
   await screen.findByRole("button", { name: "Stop 1: Beta" });
   return {
     onMap: within(screen.getByRole("region", { name: "Map" })),
@@ -112,7 +134,6 @@ describe("JourneyScreen", () => {
 
   it("keeps the itinerary when the map fails", async () => {
     const { list } = await open();
-    const { act } = await import("react");
     act(() => map.onError());
     expect(screen.getByRole("alert")).toHaveTextContent(/map can't load/);
     expect(
@@ -139,5 +160,270 @@ describe("JourneyScreen", () => {
       screen.getByRole("button", { name: "Try the route again" }),
     );
     expect(refresh).toHaveBeenCalledOnce();
+  });
+});
+
+/** The test journey with other stops. Each drive takes an hour more than the last. */
+function planned({ stops }: JourneyRequest): Journey {
+  const base = testJourney();
+  const known = [
+    ...base.stops,
+    { ...base.stops[2]!, ref: "place:delta", name: "Delta" },
+  ];
+  const legs = stops.slice(1).map((_, i) => ({
+    ...base.legs[1]!,
+    sights: [],
+    drive_minutes: 60 * (i + 1),
+  }));
+  return {
+    ...base,
+    stops: stops.map(({ ref, nights }) => ({
+      ...known.find((s) => s.ref === ref)!,
+      nights,
+    })),
+    legs,
+    warnings: [],
+    totals: {
+      distance_meters: 1,
+      drive_minutes: 1,
+      time_basis: "estimate",
+    },
+  };
+}
+
+function Site({ start, answer }: { start: string; answer: typeof planned }) {
+  const [href, setHref] = useState(start);
+  useEffect(() => {
+    visit = setHref;
+  }, []);
+  const params = new URL(href, "http://x").searchParams;
+  const request = parseJourney({ stop: params.getAll("stop") })!;
+  const journey = useMemo(
+    () => answer(parseJourney({ stop: params.getAll("stop") })!),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [href],
+  );
+  return <JourneyScreen request={request} journey={journey} />;
+}
+
+const START = "/journey?stop=osm:node/1&stop=place:beta,2&stop=place:gamma";
+
+async function edit(answer = planned) {
+  render(<Site start={START} answer={answer} />);
+  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+  return within(await screen.findByRole("list", { name: "Stops" }));
+}
+const press = (name: string | RegExp) =>
+  fireEvent.click(screen.getByRole("button", { name }));
+
+describe("editing a journey", () => {
+  it("removes a stop, says what changed, and brings it back", async () => {
+    const list = await edit();
+    fireEvent.click(list.getByRole("button", { name: "Remove Beta" }));
+    expect(replace).toHaveBeenLastCalledWith(
+      "/journey?stop=osm:node/1&stop=place:gamma",
+      { scroll: false },
+    );
+    expect(
+      await screen.findByText("Removed Beta. Drive time is about 2 h shorter."),
+    ).toBeVisible();
+    // Two stops are the least a journey can have.
+    expect(list.getByRole("button", { name: "Remove Gamma" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    press("Undo");
+    await waitFor(() =>
+      expect(list.getByRole("button", { name: "Remove Beta" })).toBeVisible(),
+    );
+    expect(replace).toHaveBeenLastCalledWith(START, { scroll: false });
+  });
+
+  it("changes the order with the arrows, but never the start", async () => {
+    const list = await edit();
+    const up = list.getByRole("button", { name: "Move Beta up" });
+    expect(up).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(up);
+    expect(replace).not.toHaveBeenCalled();
+    fireEvent.click(list.getByRole("button", { name: "Move Beta down" }));
+    expect(replace).toHaveBeenLastCalledWith(
+      "/journey?stop=osm:node/1&stop=place:gamma&stop=place:beta,2",
+      { scroll: false },
+    );
+    expect(await screen.findByText(/^Moved Beta\./)).toBeVisible();
+  });
+
+  it("makes a stop without nights a pass-through stop", async () => {
+    const list = await edit();
+    const beta = within(list.getByRole("group", { name: "Nights in Beta" }));
+    fireEvent.click(beta.getByRole("button", { name: "One night less" }));
+    fireEvent.click(beta.getByRole("button", { name: "One night less" }));
+    expect(list.getByText("Pass-through stop")).toBeVisible();
+    expect(replace).toHaveBeenLastCalledWith(
+      "/journey?stop=osm:node/1&stop=place:beta&stop=place:gamma",
+      { scroll: false },
+    );
+    expect(await screen.findByText("No nights in Beta.")).toBeVisible();
+  });
+
+  it("keeps the last route and the change when the new one fails", async () => {
+    await edit((request) => {
+      const journey = planned(request);
+      if (request.stops.length === 2) {
+        journey.legs[0]!.reason = "routing_unavailable";
+      }
+      return journey;
+    });
+    press("Remove Beta");
+    expect(
+      (await screen.findAllByText(/couldn't work out the new route/)).length,
+    ).toBeGreaterThan(0);
+    expect(map.lines).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Remove Beta" })).toBeNull();
+    press("Undo the last change");
+    expect(
+      await screen.findByRole("button", { name: "Remove Beta" }),
+    ).toBeVisible();
+  });
+
+  it("offers a way back when a change leaves a drive without a road", async () => {
+    await edit((request) => {
+      const journey = planned(request);
+      if (request.stops.length === 2) {
+        Object.assign(journey.legs[0]!, {
+          reason: "no_route",
+          drive_minutes: null,
+          distance_meters: null,
+          line: [],
+        });
+        journey.totals = null;
+      }
+      return journey;
+    });
+    press("Remove Beta");
+    press("Done");
+    expect(screen.getByText(/don't have a road for this part/)).toBeVisible();
+    press("Undo the last change");
+    await waitFor(() =>
+      expect(replace).toHaveBeenLastCalledWith(START, { scroll: false }),
+    );
+  });
+});
+
+describe("adding a stop", () => {
+  const addition = () => {
+    const journey = planned({
+      stops: [
+        { ref: "osm:node/1", nights: 0 },
+        { ref: "place:delta", nights: 0 },
+        { ref: "place:beta", nights: 2 },
+        { ref: "place:gamma", nights: 0 },
+      ],
+      style: "explore",
+      month: null,
+    });
+    return { index: 1, journey };
+  };
+  const answer = vi.fn(async () => Response.json(addition()));
+
+  beforeEach(() => {
+    answer.mockImplementation(async () => Response.json(addition()));
+    vi.stubGlobal("fetch", answer);
+  });
+
+  async function preview() {
+    const journey = testJourney();
+    render(<JourneyScreen request={requestFor(journey)} journey={journey} />);
+    press("Edit");
+    press("Add stop");
+    // An idea beside the road, in the list and on the map.
+    expect(screen.getByText("Town between Alpha and Beta")).toBeVisible();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Destination: Delta" }),
+    );
+  }
+
+  it("shows the effect on the map before anything changes", async () => {
+    await preview();
+    expect(await screen.findByText(/^Adds /)).toBeVisible();
+    expect(screen.getByText(/^Your journey becomes /)).toBeVisible();
+    expect(map.markers.filter((m) => m.main)).toHaveLength(4);
+    expect(replace).not.toHaveBeenCalled();
+    press("Not this one");
+    expect(map.markers.filter((m) => m.main)).toHaveLength(3);
+  });
+
+  it("adds the stop where the planner put it, with its nights", async () => {
+    await preview();
+    await screen.findByText(/^Adds /);
+    press("One night more");
+    press("Add stop");
+    expect(replace).toHaveBeenCalledWith(
+      "/journey?stop=osm:node/1&stop=place:delta,1&stop=place:beta,2&stop=place:gamma",
+      { scroll: false },
+    );
+  });
+
+  it("doesn't add a place without a road", async () => {
+    answer.mockImplementation(async () => {
+      const { index, journey } = addition();
+      journey.legs[0]!.reason = "no_road_nearby";
+      journey.totals = null;
+      return Response.json({ index, journey });
+    });
+    await preview();
+    expect(await screen.findByText(/don't know a road to Delta/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add stop" })).toBeNull();
+  });
+
+  it("offers another try when the preview fails", async () => {
+    answer.mockImplementationOnce(
+      async () => new Response(null, { status: 503 }),
+    );
+    await preview();
+    expect(
+      await screen.findByText(/couldn't work out the new route/),
+    ).toBeVisible();
+    press("Try again");
+    expect(await screen.findByText(/^Adds /)).toBeVisible();
+  });
+});
+
+describe("sharing a journey", () => {
+  beforeEach(() => {
+    HTMLDialogElement.prototype.showModal = function () {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function () {
+      this.open = false;
+    };
+  });
+
+  it("copies a link that opens for reading", async () => {
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { clipboard: { writeText } });
+    await open();
+    press("Share");
+    press("Copy link");
+    expect(
+      await screen.findByRole("button", { name: "Link copied" }),
+    ).toBeVisible();
+    expect(writeText).toHaveBeenCalledWith(
+      `${window.location.origin}${START}&shared=1`,
+    );
+  });
+
+  it("can only be read until someone makes a copy", async () => {
+    const journey = testJourney();
+    render(
+      <JourneyScreen shared request={requestFor(journey)} journey={journey} />,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Stop 1: Beta" }),
+    );
+    expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Nights in Beta" })).toBeNull();
+    press("Make my own copy");
+    expect(push).toHaveBeenCalledWith(START);
   });
 });

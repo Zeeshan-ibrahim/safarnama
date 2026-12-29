@@ -1,5 +1,6 @@
 """Planning over the fictional fixture with a pretend routing engine."""
 
+import math
 from collections.abc import Iterator
 from datetime import UTC, date, datetime
 from typing import Any
@@ -41,6 +42,7 @@ class PretendRoads:
     def __init__(self) -> None:
         self.failure: UnresolvedReason | None = None
         self.hard_to_reach: set[tuple[float, float]] = set()
+        self.by_distance = False
 
     def drive(self, start: Point, end: Point) -> DrivenPath:
         if self.failure:
@@ -52,6 +54,9 @@ class PretendRoads:
             )
             for k in range(101)
         )
+        if self.by_distance:
+            away = math.dist((start.lat, start.lon), (end.lat, end.lon))
+            return DrivenPath(300_000, round(away * 10_000), line)
         return DrivenPath(300_000, 5 * 3600, line)
 
     def detour_seconds(self, before: Point, stop: Point, after: Point) -> int | None:
@@ -275,3 +280,52 @@ def test_fictional_places_are_hidden_from_travellers(engine: Engine, test_db_url
     with make_client(Settings(environment="test", database_url=SecretStr(test_db_url))) as c:
         response = c.post("/journeys/plan", json={"stops": [{"ref": A}, {"ref": B}]})
         assert response.status_code == 422
+
+
+def _add(client: TestClient, ref: str, *stops: dict[str, Any]) -> Any:
+    return client.post("/journeys/add", json={"journey": {"stops": list(stops)}, "ref": ref})
+
+
+def test_a_new_stop_goes_where_it_adds_the_least_driving(
+    client: TestClient, roads: PretendRoads
+) -> None:
+    roads.by_distance = True
+    # Attraction 8 is 0.6 of the way: after the food stop at a third, before the end.
+    stops = [{"ref": A}, {"ref": "osm:node/1", "nights": 1}, {"ref": B, "nights": 2}]
+    added = _add(client, "osm:node/8", *stops).json()
+    assert added["index"] == 2
+    assert [(s["ref"], s["nights"]) for s in added["journey"]["stops"]] == [
+        (A, 0),
+        ("osm:node/1", 1),
+        ("osm:node/8", 0),
+        (B, 2),
+    ]
+    assert _add(client, "osm:node/7", *stops).json()["index"] == 1
+
+
+def test_a_new_stop_without_a_road_leaves_the_leg_unresolved(
+    client: TestClient, roads: PretendRoads
+) -> None:
+    roads.failure = UnresolvedReason.NO_ROUTE
+    added = _add(client, "osm:node/8", {"ref": A}, {"ref": B}).json()
+    assert added["index"] == 1
+    assert added["journey"]["totals"] is None
+    assert [leg["reason"] for leg in added["journey"]["legs"]] == ["no_route", "no_route"]
+
+
+@pytest.mark.parametrize("ref", [A, "place:nowhere", "nonsense"])
+def test_rejects_a_stop_that_cannot_be_added(client: TestClient, ref: str) -> None:
+    assert _add(client, ref, {"ref": A}, {"ref": B}).status_code == 422
+
+
+def test_a_full_journey_takes_no_more_stops(client: TestClient) -> None:
+    stops = [{"ref": r} for r in (A, B)] * 5
+    assert _add(client, "osm:node/8", *stops).status_code == 422
+
+
+def test_our_destinations_near_the_road_are_ideas_for_stops(client: TestClient) -> None:
+    # Node 7 is next to town A.
+    (leg,) = _plan(client, {"ref": "osm:node/7"}, {"ref": "osm:node/8"})["legs"]
+    assert [d["ref"] for d in leg["destinations"]] == [A]
+    (leg,) = _plan(client)["legs"]
+    assert leg["destinations"] == []

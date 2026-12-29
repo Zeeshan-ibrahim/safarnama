@@ -6,16 +6,17 @@ import {
   toView,
   warningText,
   partOfLines,
+  stopLooks,
 } from "./journey-view";
 
 describe("toView", () => {
-  it("numbers stops from the first one after the start", () => {
-    const { stops } = toView(testJourney());
-    expect(stops.map((s) => [s.role, s.number])).toEqual([
-      ["start", 0],
-      ...stops.slice(1, -1).map((_, i) => ["stop", i + 1]),
-      ["end", stops.length - 1],
-    ]);
+  it("numbers the nights and the destination, not pass-through stops", () => {
+    const numbers = (nights: number[]) =>
+      stopLooks(
+        nights.map((n) => ({ nights: n, kind: "town", subtype: null })),
+      ).map((s) => s.number);
+    expect(numbers([0, 1, 2, 0])).toEqual([null, 1, 2, 3]);
+    expect(numbers([0, 1, 0, 0])).toEqual([null, 1, null, 2]);
   });
 
   it("adds up what people see on each drive", () => {

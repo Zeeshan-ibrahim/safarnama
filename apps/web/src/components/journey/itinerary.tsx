@@ -1,4 +1,4 @@
-import { Car, ChevronDown } from "lucide-react";
+import { Car, ChevronDown, Plus } from "lucide-react";
 import { useState } from "react";
 import { Message } from "@/components/notice";
 import {
@@ -13,6 +13,18 @@ import {
   timeLabel,
 } from "@/lib/journey-view";
 import { ItemStone, roleLabel, StopStone } from "./markers";
+import { NightsStepper } from "./nights-stepper";
+
+/** What the traveller can change from here. Missing while reading a shared journey. */
+export interface Actions {
+  /** Null for a stop that is being changed right now. */
+  nightsAt: (stop: StopView) => number | null;
+  onNights: (stop: StopView, nights: number) => void;
+  canAdd: (item: Item) => boolean;
+  onAdd: (item: Item) => void;
+  onUndo: (() => void) | null;
+  onEdit: () => void;
+}
 
 export interface Selection {
   selected: string | null;
@@ -20,6 +32,7 @@ export interface Selection {
   seen: ReadonlySet<string>;
   onSelect: (id: string | null) => void;
   onHover: (id: string | null) => void;
+  actions?: Actions;
 }
 
 const hoverProps = (id: string, onHover: Selection["onHover"]) => ({
@@ -58,6 +71,7 @@ function ItemRow({
   seen,
   onSelect,
   onHover,
+  actions,
 }: Selection & { item: Item }) {
   const isSelected = selected === item.id;
   const { lat, lon } = item.location;
@@ -110,6 +124,16 @@ function ItemRow({
           >
             See {item.name} on OpenStreetMap
           </a>
+          {actions?.canAdd(item) && (
+            <button
+              type="button"
+              onClick={() => actions.onAdd(item)}
+              className="btn btn-main w-full"
+            >
+              <Plus aria-hidden="true" className="size-5" />
+              Add to my journey
+            </button>
+          )}
         </div>
       )}
     </li>
@@ -159,11 +183,14 @@ function StopSection({
   next: LegView | undefined;
   previous: LegView | undefined;
 }) {
-  const { selected, hovered, seen, onSelect, onHover } = selection;
+  const { selected, hovered, seen, onSelect, onHover, actions } = selection;
+  const nights =
+    stop.role === "start" ? null : (actions?.nightsAt(stop) ?? null);
   const isSelected = selected === stop.id;
   const label = roleLabel(stop);
   const open = selected !== null && ownerOf(selected) === stop.id;
-  const hasDetails = stop.sights.length + stop.stays.length > 0;
+  const hasDetails =
+    stop.sights.length + stop.stays.length > 0 || nights !== null;
   return (
     <li data-row={stop.id} className="relative">
       {previous && <Road known={!previous.problem} className="top-0 h-6" />}
@@ -191,6 +218,21 @@ function StopSection({
       </div>
       {open && (
         <div className="ml-12 pt-1 pb-3">
+          {nights !== null && (
+            <div className="flex items-center justify-between gap-3 px-3 py-2">
+              <span>
+                <span className="block font-semibold">Nights here</span>
+                <span className="text-muted block text-sm">
+                  0 nights makes it a pass-through stop
+                </span>
+              </span>
+              <NightsStepper
+                place={stop.name}
+                nights={nights}
+                onChange={(value) => actions?.onNights(stop, value)}
+              />
+            </div>
+          )}
           <ItemGroup
             title="Things to see nearby"
             items={stop.sights}
@@ -217,7 +259,7 @@ function StopSection({
 }
 
 function LegSection({ leg, ...selection }: Selection & { leg: LegView }) {
-  const { selected, hovered, onSelect, onHover } = selection;
+  const { selected, hovered, onSelect, onHover, actions } = selection;
   const isSelected = selected === leg.id;
   const open = selected !== null && ownerOf(selected) === leg.id;
   const count = legItems(leg).length;
@@ -262,6 +304,26 @@ function LegSection({ leg, ...selection }: Selection & { leg: LegView }) {
           )}
         </span>
       </button>
+      {leg.problem && !leg.retry && actions && (
+        <div className="flex flex-wrap gap-2 px-3 pb-3">
+          {actions.onUndo && (
+            <button
+              type="button"
+              onClick={actions.onUndo}
+              className="btn btn-main"
+            >
+              Undo the last change
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={actions.onEdit}
+            className="btn btn-second"
+          >
+            Choose another stop
+          </button>
+        </div>
+      )}
       {leg.warnings.length > 0 && (
         <div className="space-y-2 py-1">
           {leg.warnings.map((text) => (

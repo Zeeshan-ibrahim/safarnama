@@ -62,6 +62,7 @@ export interface Leg {
   line: LonLat[];
   breaks: Break[];
   sights: Suggestion[];
+  destinations: StopInfo[]; // ours, near the road
 }
 
 export interface JourneyWarning {
@@ -102,8 +103,13 @@ export interface Journey {
   };
 }
 
+export interface Stop {
+  ref: string;
+  nights: number;
+}
+
 export interface JourneyRequest {
-  stops: { ref: string; nights: number }[];
+  stops: Stop[];
   style: "direct" | "explore";
   month: number | null;
 }
@@ -123,7 +129,7 @@ export const EXAMPLE_JOURNEY: JourneyRequest = {
 // Planning checks many roads, so it needs longer than a page of places.
 const PLAN_TIMEOUT_MS = 25_000;
 
-const MAX_STOPS = 10;
+export const MAX_STOPS = 10;
 const REF = /^(?:place|osm):[a-z0-9/-]{1,150}$/;
 const STOP = /^((?:place|osm):[a-z0-9/-]{1,150})(?:,(\d{1,2}))?$/;
 
@@ -163,12 +169,15 @@ export function parseJourney(params: SearchParams): JourneyRequest | null {
 export function journeyHref({
   stops,
   style,
-}: Pick<JourneyRequest, "stops" | "style">): string {
+  month,
+}: Pick<JourneyRequest, "stops" | "style"> &
+  Partial<Pick<JourneyRequest, "month">>): string {
   // Refs only contain characters that an address may show as they are.
   const parts = stops.map(
     ({ ref, nights }) => `stop=${ref}${nights ? `,${nights}` : ""}`,
   );
   if (style === "direct") parts.push("style=direct");
+  if (month) parts.push(`month=${month}`);
   return `/journey?${parts.join("&")}`;
 }
 
@@ -220,6 +229,14 @@ export function simplifyLine(line: LonLat[], tolerance = 0.00005): LonLat[] {
   return line.filter((_, i) => keep.has(i));
 }
 
+function forDrawing(journey: Journey): Journey {
+  const legs = journey.legs.map((leg) => ({
+    ...leg,
+    line: simplifyLine(leg.line),
+  }));
+  return { ...journey, legs };
+}
+
 export async function planJourney(
   request: JourneyRequest,
 ): Promise<ApiResult<Journey>> {
@@ -229,9 +246,25 @@ export async function planJourney(
     PLAN_TIMEOUT_MS,
   );
   if (!result.ok) return result;
-  const legs = result.data.legs.map((leg) => ({
-    ...leg,
-    line: simplifyLine(leg.line),
-  }));
-  return { ok: true, data: { ...result.data, legs } };
+  return { ok: true, data: forDrawing(result.data) };
+}
+
+/** A journey with one more stop, where it adds the least driving. */
+export interface Addition {
+  index: number;
+  journey: Journey;
+}
+
+export async function addStop(
+  journey: JourneyRequest,
+  ref: string,
+): Promise<ApiResult<Addition>> {
+  const result = await post<Addition>(
+    "/journeys/add",
+    { journey, ref },
+    PLAN_TIMEOUT_MS,
+  );
+  if (!result.ok) return result;
+  const { index, journey: planned } = result.data;
+  return { ok: true, data: { index, journey: forDrawing(planned) } };
 }
