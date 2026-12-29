@@ -15,7 +15,15 @@ const NAME =
   "absolute top-full left-1/2 -translate-x-1/2 pt-0.5 text-sm font-bold whitespace-nowrap [paint-order:stroke] [-webkit-text-stroke:4px_var(--page)]";
 
 /** A picture of the journey. The list beside it says the same in words. */
-export function ExampleMap({ view }: { view: JourneyView }) {
+export function ExampleMap({
+  view,
+  across = "(min-width: 48rem)",
+  className = "mt-6 h-[30rem] rounded-2xl md:h-[27rem]",
+}: {
+  view: JourneyView;
+  across?: string; // screens where the box is wider than it is tall
+  className?: string;
+}) {
   const box = useRef<HTMLDivElement>(null);
   // Null until it is about to be seen, so that nobody downloads a map they never reach.
   const [bearing, setBearing] = useState<number | null>(null);
@@ -26,8 +34,8 @@ export function ExampleMap({ view }: { view: JourneyView }) {
     const watch = new IntersectionObserver(
       (entries) => {
         if (!entries.some((entry) => entry.isIntersecting)) return;
-        // The journey runs north. Wide screens turn the map, so that it runs across.
-        const wide = window.matchMedia("(min-width: 48rem)").matches;
+        // The journey runs north, so it only fits a wide box when the map is turned.
+        const wide = window.matchMedia(across).matches;
         setBearing(wide ? -65 : 0);
         watch.disconnect();
       },
@@ -35,7 +43,7 @@ export function ExampleMap({ view }: { view: JourneyView }) {
     );
     watch.observe(box.current);
     return () => watch.disconnect();
-  }, []);
+  }, [across]);
 
   const lines = useMemo(
     () => view.legs.map((leg) => ({ id: leg.id, points: leg.line })),
@@ -68,10 +76,7 @@ export function ExampleMap({ view }: { view: JourneyView }) {
 
   if (failed) return null;
   return (
-    <div
-      ref={box}
-      className="bg-panel mt-6 h-[30rem] overflow-hidden rounded-2xl md:h-[27rem]"
-    >
+    <div ref={box} className={`bg-panel overflow-hidden ${className}`}>
       {bearing !== null && (
         <MapCanvas
           lines={lines}

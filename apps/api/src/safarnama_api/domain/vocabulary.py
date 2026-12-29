@@ -61,5 +61,13 @@ class ReviewBasis(StrEnum):
     ONLINE = "online"
 
 
+class Role(StrEnum):
+    """What someone with an account may do. Admins can do everything reviewers can."""
+
+    USER = "user"
+    REVIEWER = "reviewer"
+    ADMIN = "admin"
+
+
 def values(enum: type[StrEnum]) -> list[str]:
     return [member.value for member in enum]

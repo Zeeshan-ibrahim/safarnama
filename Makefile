@@ -70,10 +70,10 @@ drives-load: ## Calculate the drives our team checks and store them (needs the r
 copy-to-hosted: ## Copy local data into an empty hosted database (set HOSTED_DATABASE_URL first)
 	./scripts/copy-to-hosted.sh
 
-reviewer-invite: ## Invite a reviewer or reset their password: make reviewer-invite EMAIL=... NAME="..."
-	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers invite --email "$(EMAIL)" --name "$(NAME)" --web-url $(WEB_URL)
+reviewer-invite: ## Invite someone or reset their password: make reviewer-invite EMAIL=... NAME="..." [ROLE=admin]
+	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers invite --email "$(EMAIL)" --name "$(NAME)" --web-url $(WEB_URL) $(if $(ROLE),--role $(ROLE))
 
-reviewer-disable: ## Stop a reviewer signing in: make reviewer-disable EMAIL=...
+reviewer-disable: ## Block an account: make reviewer-disable EMAIL=...
 	@cd $(API) && SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run safarnama-reviewers disable --email "$(EMAIL)"
 
 review-backup: ## Save the team's reviews and accounts to .backups/ (they exist only in your local database)

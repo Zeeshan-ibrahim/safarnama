@@ -7,7 +7,7 @@ import { ReviewList } from "@/components/review-list";
 import type { SearchParams } from "@/lib/filters";
 import { listHref, type ReviewItem, STOP_KINDS, TABS } from "@/lib/review";
 import {
-  getReviewer,
+  getAccount,
   getReviewItems,
   getReviewStops,
   requireAccess,
@@ -90,7 +90,7 @@ export default async function ReviewPage({
   const params = await searchParams;
   const [result, reviewer] = await Promise.all([
     getReviewItems(),
-    getReviewer(),
+    getAccount(),
   ]);
   if (!result.ok) {
     requireAccess(result);
@@ -106,7 +106,7 @@ export default async function ReviewPage({
   const kind = first(params.kind) in STOP_KINDS ? first(params.kind) : "fuel";
   return (
     <>
-      {reviewer.ok && <ReviewerBar name={reviewer.data.name} />}
+      {reviewer.ok && <ReviewerBar account={reviewer.data} />}
       <h1 className="text-title">Check our travel data</h1>
       <p className="text-muted mt-2 max-w-2xl">
         Pick something, check it, and confirm or correct it. What you confirm is

@@ -4,10 +4,11 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Annotated, Self
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StringConstraints, model_validator
 
-from safarnama_api.domain.vocabulary import ReviewBasis, ReviewOutcome
+from safarnama_api.domain.vocabulary import ReviewBasis, ReviewOutcome, Role
 from safarnama_api.routing.types import UnresolvedReason
 
 Month = Annotated[int, Field(ge=1, le=12)]
@@ -119,13 +120,62 @@ class SetPasswordIn(BaseModel):
     password: Annotated[str, Field(min_length=12, max_length=128)]
 
 
+class SignUpIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(max_length=80)]
+    email: Annotated[str, Field(max_length=254)]
+    password: Annotated[str, Field(min_length=12, max_length=128)]
+
+
 class SessionOut(BaseModel):
     token: str
     expires_in_seconds: int
 
 
-class ReviewerOut(BaseModel):
+class AccountOut(BaseModel):
     name: str
+    email: str
+    role: Role
+
+
+class PersonStatus(StrEnum):
+    WAITING = "waiting"  # asked for an account
+    INVITED = "invited"  # has a link, but no password yet
+    ACTIVE = "active"
+    BLOCKED = "blocked"
+
+
+class PersonOut(BaseModel):
+    id: UUID
+    name: str
+    email: str
+    role: Role
+    status: PersonStatus
+    answers: int
+    last_sign_in_at: datetime | None
+    created_at: datetime
+    is_you: bool
+
+
+class InviteIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    name: Annotated[str, Field(max_length=80)]
+    email: Annotated[str, Field(max_length=254)]
+    role: Role
+
+
+class RoleIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    role: Role
+
+
+class LinkOut(BaseModel):
+    """The secret part of an invite link. It is shown once and can't be read again."""
+
+    token: str
 
 
 class Item(BaseModel):

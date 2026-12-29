@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { CircleUserRound } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Logo, UrduName } from "./brand";
 
@@ -11,14 +12,17 @@ export function SiteHeader() {
     {
       href: "/plan",
       label: "Plan a journey",
+      short: "Plan",
       current: path === "/plan" || path === "/journey",
     },
     {
       href: "/explore",
       label: "Explore",
+      short: null,
       current: path === "/explore" || path.startsWith("/destinations"),
     },
   ];
+  const onAccount = ["/account", "/sign-in", "/create-account"].includes(path);
   return (
     <header
       className={reviewing ? "border-ink border-b-2" : "border-line border-b"}
@@ -41,7 +45,7 @@ export function SiteHeader() {
             aria-label="Main"
             className="ml-auto flex h-full gap-4 text-sm sm:gap-8 sm:text-base"
           >
-            {links.map(({ href, label, current }) => (
+            {links.map(({ href, label, short, current }) => (
               <Link
                 key={href}
                 href={href}
@@ -52,9 +56,26 @@ export function SiteHeader() {
                     : "hover:text-pine border-transparent"
                 }`}
               >
-                {label}
+                {short ? (
+                  <>
+                    <span className="sm:hidden">{short}</span>
+                    <span className="hidden sm:inline">{label}</span>
+                  </>
+                ) : (
+                  label
+                )}
               </Link>
             ))}
+            <Link
+              href="/account"
+              aria-current={onAccount ? "page" : undefined}
+              className={`-mr-2 flex min-w-11 items-center justify-center gap-2 ${
+                onAccount ? "text-pine font-semibold" : "hover:text-pine"
+              }`}
+            >
+              <CircleUserRound aria-hidden="true" className="size-6" />
+              <span className="sr-only sm:not-sr-only">Account</span>
+            </Link>
           </nav>
         )}
       </div>

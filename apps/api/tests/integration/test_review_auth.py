@@ -79,7 +79,11 @@ def test_whole_flow_over_http(client: TestClient, db: Session) -> None:
 
     signed = client.post("/review/sign-in", json={"email": EMAIL, "password": PASSWORD})
     headers = {"Authorization": f"Bearer {signed.json()['token']}"}
-    assert client.get("/review/me", headers=headers).json() == {"name": "Person"}
+    assert client.get("/review/me", headers=headers).json() == {
+        "name": "Person",
+        "email": EMAIL,
+        "role": "reviewer",
+    }
     assert client.get("/review/items", headers=headers).status_code == 200
     assert client.post("/review/sign-out", headers=headers).status_code == 204
     assert client.get("/review/me", headers=headers).status_code == 401
@@ -87,7 +91,7 @@ def test_whole_flow_over_http(client: TestClient, db: Session) -> None:
 
 def test_everything_else_needs_a_sign_in(client: TestClient) -> None:
     """Checks every review endpoint, so a new one can't be left open by accident."""
-    public = {"/review/sign-in", "/review/set-password", "/review/sign-out"}
+    public = {"/review/sign-in", "/review/sign-up", "/review/set-password", "/review/sign-out"}
     paths = client.get("/openapi.json").json()["paths"]
     found = [
         (method, path)
@@ -97,6 +101,7 @@ def test_everything_else_needs_a_sign_in(client: TestClient) -> None:
     ]
     assert len(found) >= 5
     for method, path in found:
+        path = path.replace("{person_id}", "00000000-0000-0000-0000-000000000000")
         for headers in ({}, {"Authorization": "Bearer made-up"}):
             response = client.request(method, path, headers=headers)
             assert (response.status_code, response.json()["detail"]) == (401, "not_signed_in")
@@ -159,6 +164,6 @@ def test_command_line(
         assert main([*invite, "not-an-email"]) == 1
         assert main(["disable", "--email", EMAIL]) == 0
         assert main(["list"]) == 0
-        assert "disabled" in capsys.readouterr().out
+        assert "blocked" in capsys.readouterr().out
     finally:
         get_settings.cache_clear()

@@ -33,6 +33,7 @@ from safarnama_api.domain.vocabulary import (
     PlaceKind,
     ReviewBasis,
     ReviewOutcome,
+    Role,
     SourceType,
     VerificationStatus,
     values,
@@ -331,11 +332,15 @@ class Drive(Base):
 
 
 class Reviewer(Base):
-    """Someone on our team who can check travel data. Not a traveller account."""
+    """Someone with an account. Their role says what they may do.
+
+    The table is named after its first use, when only reviewers had accounts.
+    """
 
     __tablename__ = "reviewers"
     __table_args__ = (
         CheckConstraint("email = lower(email)", name="email_lowercase"),
+        CheckConstraint(_in("role", values(Role)), name="role"),
         UniqueConstraint("email"),
         UniqueConstraint("invite_hash"),
     )
@@ -343,12 +348,20 @@ class Reviewer(Base):
     id: Mapped[uuid.UUID] = _uuid_pk()
     email: Mapped[str] = mapped_column(String(254), nullable=False)
     name: Mapped[str] = mapped_column(String(80), nullable=False)
-    active: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    role: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=Role.REVIEWER, server_default=Role.REVIEWER
+    )
+    # Asked for an account and is waiting for an admin. Can't sign in yet.
+    pending: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=text("false")
+    )
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False)  # false: blocked
     password_hash: Mapped[str | None] = mapped_column(String(200))
     invite_hash: Mapped[str | None] = mapped_column(String(64))
     invite_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     failed_attempts: Mapped[int] = mapped_column(Integer, nullable=False)
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_sign_in_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _created_at()
 
 

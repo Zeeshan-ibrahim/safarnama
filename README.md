@@ -32,8 +32,8 @@ make db-up               # start local PostGIS on 127.0.0.1:5433
 | Command | Does |
 |---|---|
 | `make dev-api` | API on http://127.0.0.1:8000 (`/health`, `/health/ready`, `/docs`) |
-| `make reviewer-invite EMAIL=... NAME="..."` | Print a one-time link to join as a reviewer, or to reset a password. Add `WEB_URL=...` if the web app isn't on port 3000 |
-| `make reviewer-disable EMAIL=...` | Stop a reviewer signing in |
+| `make reviewer-invite EMAIL=... NAME="..."` | Print a one-time link to join, or to reset a password. Add `ROLE=admin` for the first admin, who can then approve everyone else at `/review/team`. Add `WEB_URL=...` if the web app isn't on port 3000 |
+| `make reviewer-disable EMAIL=...` | Block an account |
 | `make review-backup` | Save review answers and reviewer accounts to `.backups/` (not in Git) |
 | `make dev-web` | Web on http://localhost:3000 |
 | `make lint` / `make format` / `make typecheck` | ESLint + Ruff / Prettier + Ruff / tsc + mypy |

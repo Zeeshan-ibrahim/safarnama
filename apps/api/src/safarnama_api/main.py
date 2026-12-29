@@ -9,7 +9,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from safarnama_api.api.routes import discovery, health, journeys, places, review
+from safarnama_api.api.routes import discovery, health, journeys, places, review, team
 from safarnama_api.config import Settings, get_settings
 from safarnama_api.db import Database, DatabaseNotConfiguredError
 
@@ -64,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(journeys.router)
     app.include_router(places.router)
     app.include_router(review.router)
+    app.include_router(team.router)
     return app
 
 

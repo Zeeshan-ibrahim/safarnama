@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { SetPasswordForm } from "@/components/sign-in-forms";
-import { setPassword } from "../actions";
+import { SetPasswordForm } from "@/components/account/forms";
+import { setPassword } from "@/app/account/actions";
 
 export const metadata: Metadata = {
   title: "Choose a password",

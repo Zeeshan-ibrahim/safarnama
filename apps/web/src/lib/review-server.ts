@@ -1,9 +1,19 @@
-// Server-only calls to the internal review endpoints. The session token stays in an
+// Server-only calls to the account and review endpoints. The session token stays in an
 // httpOnly cookie, so scripts in the browser can't read it.
 
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { type ApiFailure, type ApiResult, get } from "./api";
+import {
+  type Account,
+  NO_ANSWER,
+  type Person,
+  signUpError,
+  type TeamAction,
+  teamError,
+  type TeamResult,
+} from "./account";
 import { getApiBaseUrl } from "./config";
 import {
   errorMessage,
@@ -13,8 +23,7 @@ import {
   type ReviewItem,
 } from "./review";
 
-const COOKIE = "review_session";
-const NO_ANSWER = "The server didn't respond. Please try again.";
+const COOKIE = "session";
 
 async function sessionToken(): Promise<string | undefined> {
   return (await cookies()).get(COOKIE)?.value;
@@ -24,17 +33,20 @@ async function getSignedIn<T>(path: string): Promise<ApiResult<T>> {
   return get<T>(`/review${path}`, await sessionToken());
 }
 
-export const getReviewer = () => getSignedIn<{ name: string }>("/me");
+/** Cached per request, because several parts of a page ask. */
+export const getAccount = cache(() => getSignedIn<Account>("/me"));
+export const getTeam = () => getSignedIn<Person[]>("/team");
 export const getReviewItems = () => getSignedIn<ReviewItem[]>("/items");
 export const getReviewItem = (ref: string) =>
   getSignedIn<ItemDetail>(`/item?${new URLSearchParams({ ref })}`);
 export const getReviewStops = (drive: string, kind: string) =>
   getSignedIn<ReviewItem[]>(`/stops?${new URLSearchParams({ drive, kind })}`);
 
-/** Leaves the page when the reviewer isn't signed in or the review pages are off. */
+/** Leaves the page when someone may not see it, or when accounts are off. */
 export function requireAccess(failure: ApiFailure): void {
   if (failure.code === "review_disabled") notFound();
-  if (failure.code === "not_signed_in") redirect("/review/sign-in");
+  if (failure.code === "not_signed_in") redirect("/sign-in");
+  if (failure.code === "not_allowed") redirect("/account");
 }
 
 async function post(path: string, body?: unknown): Promise<Response> {
@@ -70,6 +82,7 @@ export async function postReview(
 
 const SIGN_IN_ERRORS: Record<number, string> = {
   401: "The email or password is wrong. After 10 wrong tries, wait 15 minutes.",
+  403: "Your account is waiting for approval. Try again once an admin has approved it.",
   404: "This link has expired or was already used. Ask for a new one.",
   422: "Use a password of 12 to 128 characters.",
 };
@@ -92,10 +105,49 @@ export async function startSession(
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: session.expires_in_seconds,
-    path: "/review",
+    path: "/",
   });
   return null;
 }
+
+async function codeOf(response: Response): Promise<string> {
+  const body: unknown = await response.json().catch(() => null);
+  const detail =
+    body && typeof body === "object" && "detail" in body ? body.detail : null;
+  return typeof detail === "string" ? detail : "";
+}
+
+/** Asks for an account. An admin has to approve it. */
+export async function requestAccount(body: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<ReturnType<typeof signUpError>> {
+  try {
+    const response = await post("/sign-up", body);
+    if (response.ok) return { error: null };
+    return signUpError(response.status, await codeOf(response));
+  } catch {
+    return { error: NO_ANSWER };
+  }
+}
+
+async function changeTeam(path: string, body?: unknown): Promise<TeamResult> {
+  try {
+    const response = await post(`/team${path}`, body);
+    if (!response.ok) return { error: teamError(await codeOf(response)) };
+    if (response.status === 204) return { error: null };
+    const { token } = (await response.json()) as { token: string };
+    return { error: null, token };
+  } catch {
+    return { error: NO_ANSWER };
+  }
+}
+
+export const changePerson = (id: string, action: TeamAction, role?: string) =>
+  changeTeam(`/${encodeURIComponent(id)}/${action}`, role && { role });
+export const invitePerson = (body: Record<string, string>) =>
+  changeTeam("", body);
 
 export async function endSession(): Promise<void> {
   try {
@@ -103,5 +155,5 @@ export async function endSession(): Promise<void> {
   } catch {
     // Still forget the session in this browser. It expires on its own.
   }
-  (await cookies()).delete({ name: COOKIE, path: "/review" });
+  (await cookies()).delete(COOKIE);
 }

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReviewItem } from "@/lib/review";
-import { SetPasswordForm, SignInForm } from "./sign-in-forms";
+import { SetPasswordForm, SignInForm } from "./account/forms";
 import { ReviewForm } from "./review-form";
 import { ReviewList } from "./review-list";
 

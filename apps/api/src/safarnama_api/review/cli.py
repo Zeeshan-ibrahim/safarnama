@@ -1,4 +1,6 @@
-"""`safarnama-reviewers`: invite, list and disable the people who can check our data.
+"""`safarnama-reviewers`: invite, list and disable the people with accounts.
+
+The first admin has to be made here, because only an admin can approve people in the app.
 
 Uses SAFARNAMA_DATABASE_URL, which may be the hosted database.
 """
@@ -12,8 +14,10 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
 from safarnama_api.config import get_settings
+from safarnama_api.domain.vocabulary import Role, values
 from safarnama_api.persistence.models import Reviewer
 from safarnama_api.review.auth import InvalidReviewerError, disable, invite
+from safarnama_api.review.team import status_of
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -23,6 +27,9 @@ def main(argv: list[str] | None = None) -> int:
     add.add_argument("--email", required=True)
     add.add_argument("--name", required=True)
     add.add_argument("--web-url", required=True, help="address of the web app")
+    add.add_argument(
+        "--role", choices=values(Role), help="default: keep it, or reviewer for new people"
+    )
     off = commands.add_parser("disable", help="stop someone signing in; keeps their answers")
     off.add_argument("--email", required=True)
     commands.add_parser("list")
@@ -47,7 +54,8 @@ def main(argv: list[str] | None = None) -> int:
 
 def _run(session: Session, args: argparse.Namespace) -> int:
     if args.command == "invite":
-        token = invite(session, email=args.email, name=args.name, now=datetime.now(UTC))
+        role = Role(args.role) if args.role else None
+        token = invite(session, email=args.email, name=args.name, now=datetime.now(UTC), role=role)
         print(f"Send this link privately to {args.name}. It works once, for 7 days:")
         # After the #, so browsers never send it to the server or put it in access logs.
         print(f"{args.web_url.rstrip('/')}/review/set-password#{token}")
@@ -58,8 +66,7 @@ def _run(session: Session, args: argparse.Namespace) -> int:
         print("They can no longer sign in. Their answers are kept.")
     else:
         for r in session.scalars(select(Reviewer).order_by(Reviewer.name)):
-            state = "active" if r.password_hash else "invited"
-            print(f"{r.name}  {r.email}  {state if r.active else 'disabled'}")
+            print(f"{r.name}  {r.email}  {r.role}  {status_of(r)}")
     return 0
 
 
