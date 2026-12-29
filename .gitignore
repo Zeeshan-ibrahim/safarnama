@@ -24,6 +24,9 @@ pnpm-debug.log*
 # Local routing engine: map download and generated road network
 .routing/
 
+# Team reviews, which include reviewer names
+.backups/
+
 # Python
 __pycache__/
 *.py[cod]

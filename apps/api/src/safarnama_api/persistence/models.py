@@ -7,11 +7,13 @@ from typing import Any
 from geoalchemy2 import Geography
 from sqlalchemy import (
     ARRAY,
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
     DateTime,
     ForeignKey,
+    Identity,
     Index,
     Integer,
     MetaData,
@@ -29,6 +31,8 @@ from safarnama_api.domain.vocabulary import (
     CoverageStatus,
     DataType,
     PlaceKind,
+    ReviewBasis,
+    ReviewOutcome,
     SourceType,
     VerificationStatus,
     values,
@@ -289,3 +293,27 @@ class RouteStop(Base):
         Geography(geometry_type="POINT", srid=4326, spatial_index=False), nullable=False
     )
     source_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("data_sources.id"), nullable=False)
+
+
+class Review(Base):
+    """One answer from our team. Rows are only ever added; the newest one counts.
+
+    `ref` is not a foreign key: map updates replace stops, and reviews must outlive them.
+    """
+
+    __tablename__ = "reviews"
+    __table_args__ = (
+        CheckConstraint(_in("outcome", values(ReviewOutcome)), name="outcome"),
+        CheckConstraint(_in("basis", values(ReviewBasis)), name="basis"),
+        Index("ix_reviews_ref", "ref", "id"),
+    )
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    ref: Mapped[str] = mapped_column(String(320), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(20), nullable=False)
+    basis: Mapped[str] = mapped_column(String(20), nullable=False)
+    reviewer: Mapped[str] = mapped_column(String(80), nullable=False)
+    source_url: Mapped[str | None] = mapped_column(Text)
+    note: Mapped[str | None] = mapped_column(Text)
+    facts: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

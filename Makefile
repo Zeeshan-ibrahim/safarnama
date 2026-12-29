@@ -10,7 +10,7 @@ DATA_FILES ?= ../../data/fixtures/synthetic/*.yaml ../../data/curated/staging/*.
 LOCAL_ROUTING_URL ?= http://127.0.0.1:8002
 ROUTING_ENV = SAFARNAMA_ROUTING_URL=$(LOCAL_ROUTING_URL) $(if $(ROUTING_MAP_DATE),SAFARNAMA_ROUTING_MAP_DATE=$(ROUTING_MAP_DATE))
 
-.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report stops-load stops-report dev-api dev-web lint format typecheck test test-integration test-routing check
+.PHONY: help setup db-up db-down db-reset db-migrate data-validate data-verify data-load routing-setup routing-up routing-down route-report stops-load stops-report review-backup dev-api dev-web lint format typecheck test test-integration test-routing check
 
 help: ## List available commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  %-18s %s\n", $$1, $$2}'
@@ -25,7 +25,7 @@ db-up: ## Start local PostGIS (Docker) and wait until healthy
 db-down: ## Stop local PostGIS (keeps data)
 	docker compose stop db
 
-db-reset: ## DESTRUCTIVE: delete the local PostGIS container and its data volume
+db-reset: ## DESTRUCTIVE: delete the local database, including team reviews (run review-backup first)
 	docker compose rm -sf db
 	docker volume rm safarnama_pgdata
 
@@ -63,8 +63,13 @@ stops-report: ## Write docs/reports/stops-report.md (needs the routing engine)
 	mkdir -p docs/reports
 	cd $(API) && $(ROUTING_ENV) uv run safarnama-stops report --config ../../data/routing/report.yaml --output ../../docs/reports/stops-report.md --database-url $(LOCAL_DATABASE_URL) ../../data/curated/staging/*.yaml
 
+review-backup: ## Save the team's reviews to .backups/ (they exist only in your local database)
+	mkdir -p .backups
+	docker compose exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --data-only -t reviews' > .backups/reviews-$$(date +%Y%m%d-%H%M%S).sql
+	@ls -t .backups | head -1
+
 dev-api: ## Run the API with reload on http://127.0.0.1:8000
-	cd $(API) && $(ROUTING_ENV) SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000
+	cd $(API) && $(ROUTING_ENV) SAFARNAMA_REVIEW_ENABLED=true SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000
 
 dev-web: ## Run the web app on http://localhost:3000
 	pnpm dev

@@ -126,7 +126,7 @@ async function errorCode(response: Response): Promise<string> {
   return `http_${response.status}`;
 }
 
-async function get<T>(path: string): Promise<ApiResult<T>> {
+export async function get<T>(path: string): Promise<ApiResult<T>> {
   try {
     const response = await fetch(`${getApiBaseUrl()}${path}`, {
       cache: "no-store",

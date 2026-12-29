@@ -2,6 +2,18 @@
 
 Add newest accepted decisions at the top with date, status, context, decision, consequences, and owner.
 
+## Team review of travel data: 29 December 2026
+- **Status:** requested by the product owner. The details below are proposed, for owner review.
+- **Decision:**
+  - An internal page, `/review`, lists destinations, attractions, drives and stops for our own team to confirm, correct or report.
+  - One person's confirmation is enough. It is used straight away, with no second approval.
+  - Each answer is a new row in `reviews` with a name, how they know, an optional link and a date. Nothing is overwritten. The newest answer counts, and blank fields leave earlier values alone.
+  - Confirmed place details go into the live records and are applied again after every `make data-load`. A changed value is credited to "Checked by the Safarnama team"; an unchanged one keeps its original source. Reviewer names are never shown to travellers.
+  - A stop reported as a problem is no longer suggested. A place reported as a problem loses its verified status but stays visible.
+  - Google Maps links are refused as a source, because its terms don't allow copying its data.
+- **For task 3:** use `confirmed_drives` for drive times and jeep warnings before the routing engine's own times.
+- **Limits:** there is no sign-in, so the page is off unless `SAFARNAMA_REVIEW_ENABLED` is set, and must only be used locally. Sign-in is needed before anyone uses it over the internet (open question 12). Region `coverage_status` can't be changed here.
+
 ## Stops along a route: 29 December 2026
 - **Status:** proposed, for owner review.
 - **Decision:**

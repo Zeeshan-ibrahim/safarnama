@@ -14,7 +14,7 @@ This is our internal to-do list. It is **not part of the app**, and travellers s
 ## Needed before real users
 
 - [ ] **Choose a live travel time provider.** Google is the leading option. It would also mean using Google's map.
-- [ ] **Check mountain drive times.** Ask two or three drivers who know the roads to fill in the "Driver check" column in the [route report](reports/route-report.md). Don't copy Google's times into it: their terms don't allow it.
+- [ ] **Check mountain drive times.** Ask two or three drivers who know the roads, and enter their answers under "Drives" on the review page. Don't copy Google's times into it: their terms don't allow it.
 
 ## Needed to make places useful
 
@@ -39,4 +39,8 @@ None of our 39 places has these yet.
 
 ## How to record an answer
 
-Note the answer, who or where it came from, and the date. The import rules are in [data/README.md](../data/README.md).
+Run `make dev-api` and `make dev-web`, then open `/review` in the web app. It covers map points, open months, visit times, drive times, jeep roads and closed stops.
+
+- **Reviewers can use** what they have seen, what local people tell them, and websites. They must not copy from Google Maps.
+- **Back up often** with `make review-backup`. The answers exist only in your local database.
+- **Prices, photos, interests and new places** can't be entered there yet. Note the answer, its source and the date. The import rules are in [data/README.md](../data/README.md).

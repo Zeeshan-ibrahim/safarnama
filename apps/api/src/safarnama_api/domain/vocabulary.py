@@ -48,5 +48,18 @@ class VerificationStatus(StrEnum):
     VERIFIED = "verified"
 
 
+class ReviewOutcome(StrEnum):
+    CONFIRMED = "confirmed"
+    PROBLEM = "problem"
+
+
+class ReviewBasis(StrEnum):
+    """How a reviewer knows."""
+
+    VISITED = "visited"
+    LOCAL_CONTACT = "local_contact"
+    ONLINE = "online"
+
+
 def values(enum: type[StrEnum]) -> list[str]:
     return [member.value for member in enum]

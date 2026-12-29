@@ -38,6 +38,11 @@ WITH line AS MATERIALIZED (
     SELECT 'osm:' || s.osm_key AS ref, s.kind, s.subtype, s.name, s.local_name,
            s.wikidata_id, s.details, s.location::geometry AS geom, n.away, 1 AS priority
     FROM near_osm n JOIN route_stops s USING (osm_key)
+    -- Leave out stops our team has marked as closed or not there.
+    WHERE :include_rejected OR (
+        SELECT r.outcome FROM reviews r WHERE r.ref = 'osm:' || s.osm_key
+        ORDER BY r.id DESC LIMIT 1
+    ) IS DISTINCT FROM 'problem'
     UNION ALL
     SELECT 'place:' || a.slug, 'attraction', a.category, a.canonical_name, NULL,
            a.wikidata_id, '{}'::jsonb, a.location::geometry, n.away, 0
@@ -63,6 +68,7 @@ def find_nearby(
     kinds: Collection[StopKind],
     max_distance_meters: int,
     include_synthetic: bool = False,
+    include_rejected: bool = False,
 ) -> list[NearbyStop]:
     """Stops of the given kinds within a straight-line distance, in travel order."""
     if len(line) < 2:
@@ -76,6 +82,7 @@ def find_nearby(
             "kinds": [kind.value for kind in kinds],
             "distance": max_distance_meters,
             "include_synthetic": include_synthetic,
+            "include_rejected": include_rejected,
         },
     )
     return [

@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import OperationalError, ProgrammingError
 
-from safarnama_api.api.routes import discovery, health
+from safarnama_api.api.routes import discovery, health, review
 from safarnama_api.config import Settings, get_settings
 from safarnama_api.db import Database, DatabaseNotConfiguredError
 
@@ -58,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(ProgrammingError, _programming_error)
     app.include_router(health.router)
     app.include_router(discovery.router)
+    app.include_router(review.router)
     return app
 
 
