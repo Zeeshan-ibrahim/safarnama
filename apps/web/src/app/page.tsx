@@ -5,7 +5,7 @@ import { roleLabel, StopStone } from "@/components/journey/markers";
 import { ExampleMap } from "@/components/landing/example-map";
 import { StartForm } from "@/components/landing/start-form";
 import { Message } from "@/components/notice";
-import { PlaceArt } from "@/components/place-art";
+import { PlacePicture } from "@/components/place-picture";
 import { Horizon } from "@/components/terrain";
 import {
   type JourneyView,
@@ -167,7 +167,8 @@ async function PlacesNorth() {
             <h3 className="text-subheading">{name}</h3>
             {first && (
               <Link href={first.href} className="group mt-3 block">
-                <PlaceArt
+                <PlacePicture
+                  picture={first.picture}
                   category={first.category}
                   seed={first.slug}
                   className="aspect-[8/5] w-full rounded-2xl"

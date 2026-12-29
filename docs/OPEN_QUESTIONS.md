@@ -13,7 +13,7 @@
 8. Which trusted sources/local partners verify destination and road data?
 9. How will fuel, stays, tolls, tickets, and activity costs be refreshed?
 10. Which LLM provider is approved and what data may be sent?
-15. Where do place pictures come from, and where are they stored? Proposed: our team's own photos and freely licensed ones from Wikimedia Commons, each with its photographer, licence and link, kept in file storage that works with both Vercel and AWS. Never Google or a web search.
+15. Settled: our team uploads its own pictures, kept on Cloudinary now and S3 later. See `DECISIONS.md`. Still open: whether Cloudinary's free plan terms allow our use.
 
 ## Engineering
 11. What does the actual repository already implement? Confirm stack, deployment, and CI.

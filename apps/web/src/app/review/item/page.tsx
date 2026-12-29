@@ -4,12 +4,19 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ServiceUnavailable } from "@/components/notice";
 import { CurrentData, History } from "@/components/review-detail";
+import { Pictures } from "@/components/review/pictures";
 import { ReviewForm } from "@/components/review-form";
 import { StatusBadge } from "@/components/review-list";
 import type { SearchParams } from "@/lib/filters";
 import { initialValues, listHref } from "@/lib/review";
-import { getReviewItem, requireAccess } from "@/lib/review-server";
-import { saveReview } from "../actions";
+import { pictureError } from "@/lib/pictures";
+import { getPictures, getReviewItem, requireAccess } from "@/lib/review-server";
+import {
+  addPicture,
+  makeMainPicture,
+  removePicture,
+  saveReview,
+} from "../actions";
 
 export const metadata: Metadata = {
   title: "Review",
@@ -25,6 +32,22 @@ const DONE: Record<string, string> = {
 
 const one = (value: string | string[] | undefined) =>
   typeof value === "string" ? value : "";
+
+async function PlacePictures({ slug, name }: { slug: string; name: string }) {
+  const pictures = await getPictures(slug);
+  if (!pictures.ok) {
+    return <p className="text-muted my-6">{pictureError(pictures.code)}</p>;
+  }
+  return (
+    <Pictures
+      place={name}
+      pictures={pictures.data}
+      add={addPicture.bind(null, slug)}
+      makeMain={makeMainPicture}
+      remove={removePicture}
+    />
+  );
+}
 
 export default async function ReviewItemPage({
   searchParams,
@@ -77,6 +100,12 @@ export default async function ReviewItemPage({
           kind,
         })}
       />
+      {(item.type === "destination" || item.type === "attraction") && (
+        <PlacePictures
+          slug={item.ref.replace("place:", "")}
+          name={item.title}
+        />
+      )}
       <History reviews={history} />
     </div>
   );

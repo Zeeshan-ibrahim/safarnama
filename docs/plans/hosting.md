@@ -43,6 +43,7 @@ This was rehearsed on 29 December 2026 against a separate throwaway database. It
    | API | `apps/api` | `SAFARNAMA_DATABASE_URL` | The hosted database address |
    | API | `apps/api` | `SAFARNAMA_REVIEW_ENABLED` | `true` |
    | API | `apps/api` | `SAFARNAMA_DATABASE_CONNECT_TIMEOUT_SECONDS` | `7`, to give a sleeping database time to wake |
+   | API | `apps/api` | `SAFARNAMA_CLOUDINARY_URL` | Secret. See [Pictures](#pictures) |
    | Web | `apps/web` | `API_BASE_URL` | Address of the live API project |
 
 5. **Check the API:** `/health/ready` on its address should say `"status":"ready"`.
@@ -51,6 +52,17 @@ This was rehearsed on 29 December 2026 against a separate throwaway database. It
    ```bash
    make reviewer-invite LOCAL_DATABASE_URL="$HOSTED_DATABASE_URL" WEB_URL=https://your-web-address EMAIL=... NAME="..." ROLE=admin
    ```
+
+## Pictures
+
+Photos are kept on Cloudinary. Its [free plan](https://cloudinary.com/pricing) has a monthly limit. Check that its terms fit Safarnama.
+
+1. Create a Cloudinary account.
+2. In its dashboard, find the API keys and copy the address that looks like `cloudinary://key:secret@cloud`. It is a password: never put it in Git or a message.
+3. On your computer, add it to `.env` in the main folder as `SAFARNAMA_CLOUDINARY_URL=...`, without quotes, and restart `make dev-api`.
+4. On Vercel, add the same setting to the API project.
+
+Local and hosted copies can share one account. Then removing a picture in one also deletes the file the other uses, so once you are online, change pictures only there.
 
 ## Before inviting anyone
 

@@ -9,6 +9,7 @@ import type {
 } from "@/lib/api";
 import { durationLabel, windowLabel } from "@/lib/format";
 import { Sources, SyntheticBadge } from "./data-status";
+import { Gallery } from "./place-picture";
 
 function Aliases({ names }: { names: string[] }) {
   if (names.length === 0) return null;
@@ -88,6 +89,7 @@ function AttractionItem({ attraction: a }: { attraction: Attraction }) {
         {a.is_synthetic && <SyntheticBadge />}
       </div>
       <Aliases names={a.aliases} />
+      <Gallery pictures={a.pictures} />
       <dl className={FACTS}>
         <CategoryFact category={a.category} />
         {a.visit_duration && (
@@ -135,6 +137,7 @@ export function DestinationView({
           <SyntheticBadge />
         </div>
       )}
+      <Gallery pictures={d.pictures} />
       <dl className={FACTS}>
         <Fact label="Region">
           <Link href={`/explore?region=${d.region.slug}`} className="link">

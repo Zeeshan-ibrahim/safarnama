@@ -432,3 +432,25 @@ class DataChange(Base):
     editor: Mapped[str] = mapped_column(String(80), nullable=False)  # name at the time
     editor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("reviewers.id"), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class PlacePicture(Base):
+    """A picture of a place. `key` names the file in the picture store.
+
+    `place_slug` is not a foreign key: like reviews, pictures must outlive a rebuilt database.
+    """
+
+    __tablename__ = "place_pictures"
+    __table_args__ = (
+        UniqueConstraint("key"),
+        Index("ix_place_pictures_place_slug", "place_slug"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    place_slug: Mapped[str] = mapped_column(String(150), nullable=False)
+    key: Mapped[str] = mapped_column(String(300), nullable=False)
+    alt: Mapped[str] = mapped_column(String(200), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)  # the lowest is the main one
+    uploader: Mapped[str] = mapped_column(String(80), nullable=False)  # name at the time
+    uploader_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("reviewers.id"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

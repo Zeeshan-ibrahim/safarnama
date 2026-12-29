@@ -9,7 +9,7 @@ import { type Filters, hasFilters, pageHref } from "@/lib/filters";
 import { reasonLines } from "@/lib/format";
 import { SyntheticBadge } from "./data-status";
 import { Message, Notice, ServiceUnavailable } from "./notice";
-import { PlaceArt } from "./place-art";
+import { PlacePicture } from "./place-picture";
 
 function DestinationCard({
   destination: d,
@@ -21,7 +21,8 @@ function DestinationCard({
   const reasons = reasonLines(d.match_reasons, tags);
   return (
     <li className="group relative flex flex-col">
-      <PlaceArt
+      <PlacePicture
+        picture={d.pictures[0]}
         category={d.category}
         seed={d.slug}
         className="aspect-[8/5] w-full rounded-2xl"

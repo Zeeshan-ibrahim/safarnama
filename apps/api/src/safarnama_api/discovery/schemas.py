@@ -13,6 +13,7 @@ from safarnama_api.domain.vocabulary import (
     SourceType,
     VerificationStatus,
 )
+from safarnama_api.pictures.service import PictureOut
 
 
 class SourceOut(BaseModel):
@@ -68,6 +69,7 @@ class SeasonalWindowOut(BaseModel):
 
 
 class PlaceOut(BaseModel):
+    pictures: list[PictureOut]  # the main one first; empty when we have none
     """Fields shared by destinations and attractions. `null` means no source states it."""
 
     slug: str

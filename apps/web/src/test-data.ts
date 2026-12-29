@@ -21,6 +21,7 @@ export const attraction: Attraction = {
   aliases: [],
   category: "lake",
   tags: [],
+  pictures: [],
   is_synthetic: false,
   provenance,
   location: null,
@@ -34,6 +35,7 @@ export const detail: DestinationDetail = {
   aliases: ["Old Town"],
   category: "town",
   tags: [],
+  pictures: [],
   is_synthetic: false,
   provenance,
   region: {

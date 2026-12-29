@@ -19,6 +19,7 @@ from safarnama_api.discovery.schemas import (
 from safarnama_api.discovery.search import SearchFilters
 from safarnama_api.discovery.service import DiscoveryService, UnknownFilterError
 from safarnama_api.freshness_config import FreshnessConfig, load_freshness_config
+from safarnama_api.pictures.store import picture_store
 
 
 class ErrorResponse(BaseModel):
@@ -50,6 +51,7 @@ def get_service(
             freshness=freshness,
             now=datetime.now(UTC),
             include_synthetic=settings.include_synthetic_data,
+            store=picture_store(settings),
         )
 
 

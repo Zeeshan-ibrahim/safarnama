@@ -3,6 +3,7 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import datetime
+from functools import cached_property
 from typing import Any
 from uuid import UUID
 
@@ -16,6 +17,8 @@ from safarnama_api.domain.freshness import Freshness, assess_freshness
 from safarnama_api.domain.vocabulary import DataType, PlaceKind, VerificationStatus
 from safarnama_api.freshness_config import FreshnessConfig
 from safarnama_api.persistence.models import DataSource, Place, Region, SeasonalWindow, Tag
+from safarnama_api.pictures.service import PictureOut, pictures_by_place
+from safarnama_api.pictures.store import PictureStore
 
 Coordinates = dict[UUID, tuple[float, float]]
 
@@ -35,6 +38,11 @@ class DiscoveryService:
     freshness: FreshnessConfig
     now: datetime
     include_synthetic: bool = False
+    store: PictureStore | None = None
+
+    @cached_property
+    def _pictures(self) -> dict[str, list[PictureOut]]:
+        return pictures_by_place(self.session, self.store)
 
     # --- Queries ---
 
@@ -158,6 +166,7 @@ class DiscoveryService:
     def _base(self, place: Place) -> dict[str, Any]:
         return {
             "slug": place.slug,
+            "pictures": self._pictures.get(place.slug, []),
             "name": place.canonical_name,
             "aliases": list(place.aliases),
             "category": place.category,

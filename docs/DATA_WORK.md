@@ -23,7 +23,7 @@ None of our 39 places has these yet.
 - [ ] **Best months to visit**
 - [ ] **How long to spend at each attraction**
 - [ ] **Interests**, such as lakes, history or hiking. Agree the list first.
-- [ ] **Photos** we are allowed to use
+- [ ] **Our own photos** of each place, added on its review page. Set up Cloudinary first: see [the hosting plan](plans/hosting.md#pictures)
 
 ## Needed for Milestone 6 (budget)
 
@@ -42,6 +42,6 @@ None of our 39 places has these yet.
 Run `make dev-api` and `make dev-web`. Make yourself an admin with `make reviewer-invite EMAIL=... NAME="..." ROLE=admin`, open the link it prints, then use `/review` in the web app. Approve other people at `/review/team`. It covers map points, open months, visit times, drive times, jeep roads and closed stops.
 
 - **Reviewers can use** what they have seen, what local people tell them, and websites. They must not copy from Google Maps.
-- **Back up often** with `make review-backup`. The answers exist only in your local database.
+- **Back up often** with `make review-backup`. The answers exist only in your local database. It doesn't save the picture files, so keep your originals.
 - **New places and drives** can be added there too, and names, types and regions edited. A place that is wrong can be hidden.
-- **Prices, photos and interests** can't be entered there yet. Note the answer, its source and the date. The import rules are in [data/README.md](../data/README.md).
+- **Prices and interests** can't be entered there yet. Note the answer, its source and the date. The import rules are in [data/README.md](../data/README.md).

@@ -42,8 +42,15 @@ export interface Tag {
   label: string;
 }
 
+export interface Picture {
+  small: string;
+  large: string;
+  alt: string;
+}
+
 interface Place {
   slug: string;
+  pictures: Picture[]; // the main one first
   name: string;
   aliases: string[];
   category: string | null;

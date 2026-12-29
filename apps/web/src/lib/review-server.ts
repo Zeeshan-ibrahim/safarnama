@@ -15,6 +15,7 @@ import {
   type TeamResult,
 } from "./account";
 import type { Options, PlaceProfile } from "./changes";
+import { pictureError, type TeamPicture } from "./pictures";
 import { getApiBaseUrl } from "./config";
 import {
   errorMessage,
@@ -46,6 +47,33 @@ export const getReviewStops = (drive: string, kind: string) =>
 export const getOptions = () => getSignedIn<Options>("/options");
 export const getPlaceProfile = (ref: string) =>
   getSignedIn<PlaceProfile>(`/place?${new URLSearchParams({ ref })}`);
+
+export const getPictures = (place: string) =>
+  getSignedIn<TeamPicture[]>(`/pictures?${new URLSearchParams({ place })}`);
+
+/** Adds, orders or removes a picture. Returns an error message, or null. */
+export async function changePicture(
+  method: "POST" | "DELETE",
+  path: string,
+  jpeg?: Blob,
+): Promise<string | null> {
+  try {
+    const token = await sessionToken();
+    const response = await fetch(`${getApiBaseUrl()}/review/pictures${path}`, {
+      method,
+      headers: {
+        ...(jpeg && { "content-type": "image/jpeg" }),
+        ...(token && { authorization: `Bearer ${token}` }),
+      },
+      body: jpeg && (await jpeg.arrayBuffer()),
+      cache: "no-store",
+      signal: AbortSignal.timeout(40_000), // the API passes the file on first
+    });
+    return response.ok ? null : pictureError(await codeOf(response));
+  } catch {
+    return NO_ANSWER;
+  }
+}
 
 /** Leaves the page when someone may not see it, or when accounts are off. */
 export function requireAccess(failure: ApiFailure): void {

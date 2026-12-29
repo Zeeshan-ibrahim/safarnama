@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { type FormValues, type ItemType, listHref } from "@/lib/review";
 import { placeBody, type PlaceProfile } from "@/lib/changes";
-import { postChange, postReview } from "@/lib/review-server";
+import { changePicture, postChange, postReview } from "@/lib/review-server";
 
 export interface SaveState {
   attempt: number;
@@ -84,4 +84,31 @@ export async function addDrive(
   const { error, ref } = await postChange("/drives", { start, end });
   if (error !== null || !ref) return error;
   redirect(itemHref(ref, "drive"));
+}
+
+export async function addPicture(
+  place: string,
+  form: FormData,
+): Promise<string | null> {
+  const file = form.get("file");
+  if (!(file instanceof File)) return "Choose a picture.";
+  const alt = valuesOf(form).alt ?? "";
+  if (!alt.trim()) return "Say what the picture shows.";
+  const query = new URLSearchParams({ place, alt });
+  const error = await changePicture("POST", `?${query}`, file);
+  revalidatePath("/review/item");
+  return error;
+}
+
+export async function makeMainPicture(id: string): Promise<string | null> {
+  const path = `/${encodeURIComponent(id)}/main`;
+  const error = await changePicture("POST", path);
+  revalidatePath("/review/item");
+  return error;
+}
+
+export async function removePicture(id: string): Promise<string | null> {
+  const error = await changePicture("DELETE", `/${encodeURIComponent(id)}`);
+  revalidatePath("/review/item");
+  return error;
 }

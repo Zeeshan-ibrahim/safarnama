@@ -1,6 +1,6 @@
 // What the landing page shows, all of it from our own data. Anything we can't load is left out.
 
-import { getDestination } from "./api";
+import { getDestination, type Picture } from "./api";
 import {
   EXAMPLE_JOURNEY,
   type Journey,
@@ -62,6 +62,7 @@ export interface FeaturedRegion {
     slug: string;
     name: string;
     category: string | null;
+    picture: Picture | undefined;
     href: string;
   }[];
 }
@@ -81,6 +82,7 @@ export const getFeatured = remember<FeaturedRegion[]>(async () => {
               slug: a.slug,
               name: a.name,
               category: a.category,
+              picture: a.pictures[0],
               href: `/destinations/${slug}#${a.slug}`,
             },
           ]

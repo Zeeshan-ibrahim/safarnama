@@ -78,10 +78,12 @@ reviewer-disable: ## Block an account: make reviewer-disable EMAIL=...
 
 review-backup: ## Save the team's reviews, added places and accounts to .backups/ (they exist only in your local database)
 	mkdir -p .backups
-	docker compose exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --data-only -t reviewers -t reviews -t data_changes' > .backups/reviews-$$(date +%Y%m%d-%H%M%S).sql
+	docker compose exec -T db sh -c 'pg_dump -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" --data-only -t reviewers -t reviews -t data_changes -t place_pictures' > .backups/reviews-$$(date +%Y%m%d-%H%M%S).sql
 	@ls -t .backups | head -1
 
 dev-api: ## Run the API with reload on http://127.0.0.1:8000
+	@# The Cloudinary address is a secret, so it is read from the environment or .env, never shown.
+	@export SAFARNAMA_CLOUDINARY_URL="$${SAFARNAMA_CLOUDINARY_URL:-$$(sed -n 's/^SAFARNAMA_CLOUDINARY_URL=//p' .env 2>/dev/null)}"; \
 	cd $(API) && $(ROUTING_ENV) SAFARNAMA_REVIEW_ENABLED=true SAFARNAMA_DATABASE_URL=$(LOCAL_DATABASE_URL) uv run uvicorn safarnama_api.main:app --reload --host 127.0.0.1 --port 8000
 
 dev-web: ## Run the web app on http://localhost:3000

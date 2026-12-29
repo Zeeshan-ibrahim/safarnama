@@ -98,7 +98,17 @@ Add newest accepted decisions at the top with date, status, context, decision, c
   - Places are hidden, never deleted. A hidden mountain pass still gives its warning.
   - New regions always start as `unsupported`. Only the owner changes that.
   - Editing a name doesn't mark a place as checked. Adding one does, because the person states how they know.
-- **Pictures:** not decided. See `OPEN_QUESTIONS.md`.
+- **Pictures:** decided separately, below.
+
+## Pictures of places: 29 December 2026
+- **Status:** accepted by the owner: the team uploads its own pictures, kept on Cloudinary now and Amazon S3 later. The details below are proposed. **Owner:** product owner.
+- **Uploading:** reviewers and admins add pictures on a place's review page. They go live straight away, up to 8 for each place. The first is the main one.
+- **Privacy:** the browser shrinks each photo to at most 2,000 pixels and makes a new JPEG, which leaves out hidden details such as where it was taken. The original is never sent.
+- **Words:** each picture needs a short description, for people who can't see it.
+- **Removing** deletes the file for good, after a question.
+- **No photo:** the place keeps its drawing on cards.
+- **No photographer credit is shown,** because the pictures are our own. Pictures from anyone else need permission and a credit first, which we can't record yet.
+- **Moving to S3:** the database keeps only a file name, and only `pictures/store.py` knows about Cloudinary. S3 doesn't resize pictures, so we would need to store the small and large copies ourselves.
 
 ## Team review of travel data: 29 December 2026
 - **Status:** accepted: the review page and one approval being enough. The other details are proposed. **Owner:** product owner.
